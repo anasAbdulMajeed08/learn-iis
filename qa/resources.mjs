@@ -55,6 +55,10 @@ try{
   async function cycle(){
     await page.evaluate(()=>location.hash='/sandbox')
     await loc('.desk-shortcuts').waitFor()
+    await loc('.hosting-toggle').click()
+    await loc('.hosting-map .hg-cta').click()
+    await loc('.hg-mini button').last().click()
+    await loc('.hosting-map button[aria-label="Close map"]').click()
     await page.evaluate(async()=>{
       const draw=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
       for(const top of document.querySelectorAll('.desk-shortcuts button')){

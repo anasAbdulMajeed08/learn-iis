@@ -259,6 +259,8 @@ export function Explorer({api, intent}) {
   const url = !inBin && publishedURL(api, item)
   const kind = prompt?.kind
   const creating = kind === 'New folder' || kind === 'New file'
+  const {guide} = api
+  const atRoot = guide && cwd.toLowerCase()===guide.root.toLowerCase()
   const initialName = kind === 'Rename' ? basename(item.path) :
     kind === 'New file' && !findEntry(entries, cwd + '\\index.html') ? 'index.html' : ''
 
@@ -280,8 +282,8 @@ export function Explorer({api, intent}) {
         <DiskButton icon={RotateCcw} label="Restore" disabled={!active} onClick={() => recover(active)}/>
         <DiskButton icon={Trash2} label="Empty Recycle Bin" disabled={!trash.length} onClick={() => ask('Empty Recycle Bin', null)}/>
       </> : <>
-        <DiskButton icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
-        <DiskButton icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
+        <DiskButton data-next={guide?.id==='folder' && cwd===sitesPath && !prompt} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
+        <DiskButton data-next={guide?.id==='file' && atRoot && !guide.page && !prompt} icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
         <i/>
         <DiskButton compact icon={Scissors} label="Cut" disabled={!active} onClick={() => copyItem(false)}/>
         <DiskButton compact icon={Copy} label="Copy" disabled={!active} onClick={() => copyItem(true)}/>
@@ -294,7 +296,7 @@ export function Explorer({api, intent}) {
     <div className="vf-files">
       <div className="vf-shortcuts">
         {shortcuts.filter(([path]) => isFolder(findEntry(entries,path))).map(([path,label,Icon]) =>
-          <DiskButton key={path} icon={Icon} label={label} aria-current={location === path || undefined} onClick={() => navigate(path)}/>)}
+          <DiskButton key={path} icon={Icon} label={label} data-next={guide?.id==='folder' && path===sitesPath && location!==path} aria-current={location === path || undefined} onClick={() => navigate(path)}/>)}
         <RecycleBinShortcut count={trash.length} size={20} aria-current={inBin || undefined} onClick={() => navigate(bin)}/>
       </div>
       <div className="vf-list" key={location} onContextMenu={e => {
@@ -311,7 +313,9 @@ export function Explorer({api, intent}) {
         </div>
         {matches.map(item => <div className="vf-row" key={item.id} data-active={selected === item.id}
           onContextMenu={e => {e.preventDefault();e.stopPropagation();setSelected(item.id);ask('Item details',item)}}>
-          <button type="button" className="vf-entry" {...(!inBin && api.fileDrag(item))} title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
+          <button type="button" className="vf-entry" {...(!inBin && api.fileDrag(item))}
+            data-next={!inBin && !prompt && guide && (guide.id==='file' && item.path.toLowerCase()===(atRoot?guide.file:guide.root).toLowerCase() ||
+              guide.id==='preview' && item.path.toLowerCase()===guide.file.toLowerCase() && active!==item)} title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
             onClick={e => {setSelected(item.id);if (e.detail === 0) open(item)}} onDoubleClick={() => open(item)}>
             <span><EntryIcon item={item}/><bdi>{basename(item.path)}</bdi></span>
             <span>{inBin ? parentPath(item.path) : fileType(item)}</span><span>{item.size}</span>
@@ -330,7 +334,7 @@ export function Explorer({api, intent}) {
       <span>{active ? basename(active.path) : inBin ? 'Select an item to restore' : 'Double-click or select and Open'}</span>
       {clipboard && <span>{clipboard.copy ? 'Copied' : 'Cut'} · {basename(clipboard.path)}</span>}
       {!prompt && !inBin && active && !isFolder(active) &&
-        <DiskButton icon={Globe2} label="Preview in Edge" onClick={() => preview(active)}/>}
+        <DiskButton icon={Globe2} label="Preview in Edge" data-next={guide?.id==='preview' && active.path.toLowerCase()===guide.file.toLowerCase()} onClick={() => preview(active)}/>}
     </div>
     {prompt && <DiskDialog title={kind} error={error} close={close}>
       {kind === 'Folder actions' ? <>
@@ -481,7 +485,7 @@ export function Editor({api, intent}) {
     <div className="vf-tools">
       <DiskButton icon={FilePlus2} label="New" onClick={() => open('new')}/>
       <DiskButton icon={FolderOpen} label="Open" disabled={!files.length} onClick={() => show('Open file')}/>
-      <DiskButton icon={Save} label="Save" onClick={() => save()}/>
+      <DiskButton data-next={api.guide?.id==='file' && dirty && filename.toLowerCase()===api.guide.file.toLowerCase()} icon={Save} label="Save" onClick={() => save()}/>
       <DiskButton icon={SaveAll} label="Save as" onClick={saveAs}/>
       <i/>
       <DiskButton icon={FileCode2} label="HTML starter" onClick={() => text ? show('Replace text') : insertStarter()}/>

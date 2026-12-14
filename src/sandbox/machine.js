@@ -1,4 +1,5 @@
 import {initialWorld,config} from '../manager/engine.js'
+import {advanceHosting,validHosting} from './hosting.js'
 import {seedEntries,validDisk} from './disk.js'
 
 export const machineKey='stacklab-windows-1'
@@ -26,6 +27,7 @@ export function decodeMachine(json){
   if(!validDisk(value.entries,value.trash)||!validWorld(value.world)||
     !Array.isArray(value.badges)||!value.badges.every(text)||![0,1,2].includes(value.wall)||
     ![value.installed,value.running,value.was,value.practice].every(x=>typeof x==='boolean'))throw Error('Invalid playground data.')
+  if(!validHosting(value.hosting))delete value.hosting
   return value
 }
 export function loadMachine(){
@@ -49,7 +51,7 @@ export function updateMachine(machine,patch){
     }
     next.badges=[...badges]
   }
-  return next
+  return advanceHosting(next,last&&last!==machine.world.last?{type:'request',result:last}:undefined)
 }
 
 // In this lab WAS starts worker processes. Stopping it also stops its

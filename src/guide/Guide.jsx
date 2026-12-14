@@ -8,7 +8,7 @@ import {SetupLink} from '../setup/SetupLink'
 
 const icons=[Monitor,SquareTerminal,Server,ShieldCheck,Network,Trophy]
 const types={Lesson:BookOpen,Manager:MonitorCog,Browser:Globe2,Lab:FlaskConical,'Deep dive':Microscope,Quiz:Brain,Case:Trophy,Terminal:SquareTerminal,Desktop:Monitor}
-function Monument({stage:s,done}){
+export function Monument({stage:s,done}){
   const Icon=done?Check:icons[s.id]
   return <span className="route-symbol" aria-hidden="true">
     <svg viewBox="0 0 102 78" fill="none">

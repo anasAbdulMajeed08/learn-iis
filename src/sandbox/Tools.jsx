@@ -20,6 +20,8 @@ export function PowerShell({api}){
     try{
       result=runCommand(api,cwd,command)
       if(result.exit)return api.close('powershell')
+      if(/^get-service$/i.test(command.trim()))api.signal({type:'services'})
+      if(/^get-website$/i.test(command.trim()))api.signal({type:'sites'})
       if(result.patch)api.commit(result.patch)
       if(result.cwd)dir(result.cwd)
       if(result.open)api.launch(...result.open)
@@ -65,14 +67,14 @@ export function Server({api}){
       <div className="desk-role">
         <AppIcon id="iis" size={40}/>
         <div><b>Web Server (IIS)</b><div>{installed?'Installed · '+(running?'Running':'Service stopped'):'Available to install'}</div></div>
-        <button onClick={change} className={installed?'':'blue'}>{installed?confirm?'Confirm removal':'Remove role':'Install role'}</button>
+        <button data-next={!installed&&api.guide?.id==='localhost'} onClick={change} className={installed?'':'blue'}>{installed?confirm?'Confirm removal':'Remove role':'Install role'}</button>
         {installed&&confirm&&<button onClick={()=>ask(false)}>Cancel</button>}
       </div>
       <p>{installed&&confirm?'Removal stops every website and closes IIS Manager. Reinstalling restores this lab’s files and configuration.':'The simulated role includes static content, default documents, logging and IIS Manager. Use Services to control web publishing.'}</p>
       <div className="desk-links">
         {installed&&<button onClick={()=>launch('iis')}>IIS Manager<ArrowUpRight/></button>}
         <button onClick={()=>launch('services')}>Services<ArrowUpRight/></button>
-        <button onClick={()=>launch('edge','http://localhost/')}>Test localhost<ArrowUpRight/></button>
+        <button data-next={api.guide?.id==='localhost'&&installed&&running} onClick={()=>launch('edge','http://localhost/')}>Test localhost<ArrowUpRight/></button>
       </div>
     </div>
   </div>

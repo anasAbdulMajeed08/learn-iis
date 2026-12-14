@@ -239,6 +239,7 @@ export function Edge({api, intent}) {
     if (/^file:/i.test(url)) {
       target = url.slice(0,4096)
       const file = readFileURL(api.entries, target)
+      if(file)api.signal({type:'preview',path:file.path})
       setPage({local:true, base:target, filePath:file?.path, body:file?.text})
       setInspect(false)
     } else if (url) {
@@ -316,7 +317,10 @@ export function Edge({api, intent}) {
       </>}
       {canEdit && <button onClick={()=>api.launch('editor',page.filePath)} title="Edit in Notepad"><FilePenLine size={15}/>Edit<span> file</span></button>}
       {published && <button onClick={()=>go(published)} title={published}><Server size={15}/>Open via IIS</button>}
-      {result && <button onClick={()=>setInspect(!inspect)} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>}
+      {result && <button data-next={api.guide?.id==='inspect'&&result.site===api.guide.site?.name&&success} onClick={()=>{
+        if(!inspect)api.signal({type:'inspect',result})
+        setInspect(!inspect)
+      }} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>}
     </div>}
   </div>
 }

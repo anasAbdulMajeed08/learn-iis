@@ -45,7 +45,7 @@ function Table({labels, children}){
     <tbody>{children}</tbody></table></div>
 }
 function CheckBox({label, checked, onChange, ...props}){
-  return <label className="im-check"><input type="checkbox" checked={checked}
+  return <label className="im-check" data-option={label}><input type="checkbox" checked={checked}
     onChange={e=>onChange(e.target.checked)} {...props}/>{label}</label>
 }
 function BindingFields({binding:b, update, world}){
@@ -269,7 +269,7 @@ function HomeView({ctx}){
       <span>{site ? site.pool : countLabel(w.sites,'site')+' · '+countLabel(w.pools,'pool')}</span>
     </div>
     <div className="im-group">IIS</div>
-    <div className="im-grid">{items.map(label=><button key={label} title={catalog[label]} onClick={()=>feature(label)}>
+    <div className="im-grid">{items.map(label=><button key={label} title={catalog[label]} data-next={ctx.guideFeature===label} onClick={()=>feature(label)}>
       <FeatureIcon label={label}/>{label}</button>)}</div>
     {!items.length&&<p>No matching features. Try another search.</p>}
   </>
@@ -374,12 +374,12 @@ function FeatureView({ctx}){
 function Bindings({ctx}){
   const {show,site,browse}=ctx
   return <>
-    <button className="im-btn" onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
+    <button className="im-btn" data-next={ctx.guideStep==='tls'&&!ctx.api.guide.tlsBinding} onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
     <Table labels={['Address','Actions','IP address','Port','Certificate','SNI']}>
       {site.bindings.map((binding,i)=><tr key={i}>
         <td><button onClick={()=>browse(binding)}>{address(binding)}</button></td>
         <td><div className="im-row">
-          <button onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
+          <button data-next={ctx.guideStep==='tls'&&ctx.api.guide.tlsBinding===binding} onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
           <button disabled={site.bindings.length===1} title={site.bindings.length===1?'At least one binding is required':'Remove binding'}
             onClick={()=>show('removeBinding','Remove Binding',{binding})}>Remove</button>
         </div></td>
@@ -447,8 +447,8 @@ function Actions({ctx}){
     {pool&&<>
       <strong>{pool.name}</strong>
       <Action onClick={()=>show('pool','Basic Settings')}>Basic Settings…</Action>
-      <Action disabled={pool.running} onClick={()=>updatePool({running:true},'Pool started')}>Start</Action>
-      <Action disabled={!pool.running} onClick={()=>updatePool({running:false,pid:null},'Pool stopped')}>Stop</Action>
+      <Action data-next={ctx.guideStep==='restart'} disabled={pool.running} onClick={()=>updatePool({running:true},'Pool started')}>Start</Action>
+      <Action data-next={ctx.guideStep==='stop'} disabled={!pool.running} onClick={()=>updatePool({running:false,pid:null},'Pool stopped')}>Stop</Action>
       <Action disabled={!pool.running} onClick={()=>show('recycle','Recycle Application Pool')}>Recycle…</Action>
       <Action disabled={w.sites.some(s=>s.pool===pool.name)} title="Only unused pools can be removed"
         onClick={()=>show('removePool','Remove Application Pool')}>Remove…</Action>
@@ -458,16 +458,16 @@ function Actions({ctx}){
     const run = running => save({sites:replaceByName(w.sites,site.name,{running})},running?'Website started':'Website stopped')
     return <>
       <strong>Edit Site</strong>
-      <Action onClick={()=>feature('Site Bindings')}>Bindings…</Action>
+      <Action data-next={ctx.guideStep==='tls'&&ctx.page!=='Site Bindings'} onClick={()=>feature('Site Bindings')}>Bindings…</Action>
       <Action onClick={()=>show('site','Basic Settings')}>Basic Settings…</Action>
       <Action disabled={missing} onClick={()=>launch('explorer',site.root)}>Explore</Action>
-      <Action icon={Settings2} onClick={()=>go('pools',site.pool)}>Manage Pool</Action>
+      <Action icon={Settings2} data-next={['stop','restart'].includes(ctx.guideStep)} onClick={()=>go('pools',site.pool)}>Manage Pool</Action>
       <strong>Manage Website</strong>
       <Action disabled={site.running} onClick={()=>run(true)}>Start</Action>
       <Action disabled={!site.running} onClick={()=>run(false)}>Stop</Action>
       <Action onClick={()=>show('removeSite','Remove Website')}>Remove…</Action>
       <strong>Browse Website</strong>
-      {site.bindings.map((b,i)=><Action key={i} icon={Globe2} onClick={()=>browse(b)}>{'Browse '+address(b)}</Action>)}
+      {site.bindings.map((b,i)=><Action key={i} icon={Globe2} data-next={address(b)===ctx.guideURL} onClick={()=>browse(b)}>{'Browse '+address(b)}</Action>)}
     </>
   }
   return <>
@@ -544,12 +544,17 @@ export function IIS({api,intent}){
     save({pools:replaceByName(w.pools,pool.name,delta),...other},message)
   }
   const browse=(binding,path='')=>launch('edge',address(binding)+path)
-  const ctx={api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
+  const g=api.guide
+  const guideScope=g&&((site&&site===g.site)||(pool&&pool===g.pool&&g.ownsPool))
+  const guideStep=guideScope&&!dialog?g.id:undefined
+  const guideFeature={ssl:'SSL Settings',logging:'Logging',compress:'Compression'}[guideStep]
+  const guideURL=['http','reject'].includes(guideStep)?g.http:['https','evidence','recovery'].includes(guideStep)?g.https:null
+  const ctx={guideStep,guideFeature,guideURL,api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
   const back=()=>page?feature(''):go(site?'sites':'server')
   const toggle=key=>setPanel(key===panel?'':key)
 
   return <div className="sb-iis" onKeyDown={e=>{if(e.key==='Escape'&&panel){setPanel('');e.stopPropagation()}}}>
-    <div className="im-layout" inert={!!dialog} data-panel={panel}>
+    <div className="im-layout" data-current-feature={guideFeature===page?guideStep:undefined} inert={!!dialog} data-panel={panel}>
       <div className="im-toolbar">
         <button title="Back" aria-label="Back" disabled={scope==='server'&&!page} onClick={back}><ArrowLeft size={17}/></button>
         <div className="im-crumb">
@@ -558,7 +563,7 @@ export function IIS({api,intent}){
           {scope!=='server'&&<><ChevronRight size={12}/><button onClick={()=>feature('')}>{title}</button></>}
           {page&&<><ChevronRight size={12}/><span>{page}</span></>}
         </div>
-        <button className="im-btn im-blue" onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
+        <button className="im-btn im-blue" data-next={!dialog&&g?.id==='site'&&!g.site} onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
       </div>
       <div className="im-mini">
         <button aria-pressed={panel==='tree'} onClick={()=>toggle('tree')}>Connections <ChevronDown size={14}/></button>

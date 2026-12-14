@@ -5,6 +5,8 @@ import {AppIcon,RecycleBinShortcut} from './Icons'
 import {desktopPath,drive,sitesPath,basename,findEntry,isFolder,listDir} from './disk.js'
 import {loadMachine,newMachine,updateMachine,machineKey} from './machine.js'
 import {useFileDrop} from './useFileDrop.js'
+import {advanceHosting,hostingContext,hostingSteps,startHosting} from './hosting.js'
+import {HostingButton,HostingGuide,HostingMap} from './HostingGuide'
 import {Practice} from './Practice'
 import './desktop.css'
 
@@ -93,7 +95,7 @@ function Confirm({action,cancel,accept}){
   useLayoutEffect(()=>{const dialog=ref.current;dialog.showModal();return ()=>dialog.close()},[])
   return <dialog ref={ref} className="desk-confirm" onCancel={cancel} aria-labelledby="desk-confirm-title">
     <h2 id="desk-confirm-title">{reset?'Reset this playground?':'Discard unsaved edits?'}</h2>
-    <p>{reset?'This replaces the virtual drive, IIS settings and practice tasks with a fresh machine. Your course progress and guided setup stay saved.':'Your latest changes in Notepad haven’t been saved. Cancel to keep editing.'}</p>
+    <p>{reset?'This replaces the virtual drive, IIS settings, hosting guide and practice tasks with a fresh machine. Your course progress and guided setup stay saved.':'Your latest changes in Notepad haven’t been saved. Cancel to keep editing.'}</p>
     <div><button autoFocus onClick={cancel}>Cancel</button><button onClick={accept}>{reset?'Reset playground':'Discard edits'}</button></div>
   </dialog>
 }
@@ -109,14 +111,22 @@ export default function Sandbox({leave}){
   const [confirm,ask]=useState('')
   const [panel,show]=useState('')
   const [pin,setPin]=useState(false)
+  const [map,setMap]=useState(null)
+  const [expanded,setExpanded]=useState(null)
   const [full,expand]=useState(false)
   const [size,measure]=useState({width:0,height:0})
   const shell=useRef(null),space=useRef(null),seq=useRef(0),expiry=useRef()
   const active=stack.at(-1)
   const menuAt=useRef({})
-  const practice=machine.practice&&size.width>=840&&size.height>=420
+  const guiding=!!machine.hosting?.active
+  const step=guiding&&hostingSteps[machine.hosting.position]
+  const guide=step?{...hostingContext(machine),id:step.id}:null
+  const nextApp=step?.id==='file'&&!guide.page?'explorer':step?.app
+  const wide=window.innerWidth>=1080&&window.innerHeight>=610
+  const guideOpen=expanded??wide
+  const practice=!guiding&&machine.practice&&size.width>=840&&size.height>=420
   const canPin=window.innerWidth>=1130&&size.height>=440
-  const pinnedTasks=pin&&canPin&&machine.practice
+  const pinnedTasks=!guiding&&pin&&canPin&&machine.practice
   const desktop=isFolder(findEntry(machine.entries,desktopPath))?listDir(machine.entries,desktopPath):[]
   const commit=patch=>save(m=>updateMachine(m,patch))
   const hide=()=>show('')
@@ -161,7 +171,11 @@ export default function Sandbox({leave}){
     order([])
   }
   const {handlers,fileDrag,dragName}=useFileDrop({entries:machine.entries,launch,notify})
-  const api={...machine,commit,notify,launch,close,dirty,setDirty,fileDrag,dragName}
+  const signal=event=>{if(guiding)save(m=>advanceHosting(m,event))}
+  const api={...machine,commit,notify,launch,close,dirty,setDirty,fileDrag,dragName,signal,guide}
+  useEffect(()=>{
+    if(guiding&&active==='server')signal({type:'server'})
+  },[active,guiding])
   useLayoutEffect(()=>{
     const target=space.current
     const resize=()=>measure({width:target.clientWidth,height:target.clientHeight})
@@ -197,7 +211,7 @@ export default function Sandbox({leave}){
     ask('')
   }
   function shortcut(e){
-    if(confirm||e.defaultPrevented)return
+    if(confirm||map||e.defaultPrevented)return
     if(e.key==='Escape')hide()
     else if(e.ctrlKey&&e.altKey){
       const key=e.key.toLowerCase()
@@ -216,22 +230,38 @@ export default function Sandbox({leave}){
     menuAt.current={left:Math.max(4,Math.min(size.width-235,e.clientX-box.left)),top:Math.max(4,Math.min(size.height-270,e.clientY-box.top))}
     show('context')
   }
+  function viewPath(stage){
+    hide()
+    setMap({stage})
+  }
+  function resumeGuide(){
+    setMap(null)
+    setPin(false)
+    setExpanded(true)
+    commit({hosting:machine.hosting?{...machine.hosting,active:true}:startHosting(machine)})
+  }
+  function pauseGuide(){
+    commit({hosting:{...machine.hosting,active:false}})
+  }
   const practiceVisible=panel==='practice'||pinnedTasks||practice&&!active
   const togglePractice=()=>{
+    if(guiding)pauseGuide()
     if(practiceVisible){setPin(false);commit({practice:false});hide()}
     else{commit({practice:true});show('practice')}
   }
-  return <main className="desk" {...handlers} tabIndex={-1} ref={shell} data-route="sandbox" onKeyDown={shortcut} onPointerDownCapture={e=>{
+  return <main className="desk" {...handlers} data-guiding={guiding&&guideOpen} data-coach={step?.id} tabIndex={-1} ref={shell} data-route="sandbox" onKeyDown={shortcut} onPointerDownCapture={e=>{
     if(!e.target.closest('.desk-flyout,.desk-practice,[data-toggle]'))hide()
+    if(guiding&&!wide&&guideOpen&&!e.target.closest('.hosting-guide,.hosting-map,[data-toggle]'))setExpanded(false)
   }}>
     <div className="desk-bar">
       <a aria-label="Back to course" title="Back to course" href="#/" onClick={e=>{if(dirty){e.preventDefault();destination.current='';ask('leave')}}}>
         <ArrowLeft size={17}/><img src="./stack.svg" alt=""/><span>StackLab</span>
       </a>
       <ChevronRight size={15} className="desk-sep"/>
-      <h1>Windows Playground</h1>
+      <h1><span>Windows </span>Playground</h1>
       <span className={'desk-saved'+(saved?'':' warn')} title={saved?'Saved to this browser':'Storage unavailable or existing save unreadable. Reset to try saving again.'}>
         {saved?<HardDrive size={15}/>:<CloudOff size={15}/>}{saved?'Saved locally':'Session only'}</span>
+      <HostingButton hosting={machine.hosting} showing={!!map} onClick={()=>viewPath()}/>
       <button data-toggle aria-pressed={practiceVisible} className="desk-tasks" title="Practice tasks" aria-label="Practice tasks" onClick={togglePractice}><Target size={16}/><span>Practice tasks</span></button>
       <button title="Reset playground" aria-label="Reset playground" onClick={()=>ask('reset')}><RotateCcw size={iconSize}/></button>
       {document.fullscreenEnabled&&<button title={full?'Exit full screen':'Full screen'} aria-label={full?'Exit full screen':'Full screen'} onClick={fullscreen}>
@@ -261,13 +291,17 @@ export default function Sandbox({leave}){
       {message&&<div className="desk-toast" role="status">{message}<button aria-label="Dismiss" onClick={()=>say('')}><X size={16}/></button></div>}
     </div>
     {practiceVisible&&<Practice api={api} dismiss={togglePractice} canPin={canPin} pinned={pinnedTasks} togglePin={()=>setPin(!pin)}/>}
+    {guiding&&<HostingGuide api={api} active={active} view={viewPath} pause={pauseGuide}
+      expanded={guideOpen} expand={()=>setExpanded(!guideOpen)}
+      launch={(...args)=>{if(!wide)setExpanded(false);launch(...args)}}/>}
+    {map&&<HostingMap api={api} initial={map.stage} close={()=>setMap(null)} resume={resumeGuide}/>}
     <div className="desk-dock">
       <button className="desk-machine" title="Open Server Manager" onClick={()=>launch('server')}><Monitor size={17}/><span>WEB01</span><i className={machine.running?'on':''}/><small>{machine.running?'IIS online':machine.installed?'Service off':'IIS off'}</small></button>
       <div className="desk-launchers">
         <button aria-label="Start" title="Start" data-toggle aria-expanded={panel==='start'} onClick={()=>show(panel==='start'?'':'start')}><AppIcon id="start" size={32}/></button>
         <button aria-label="Search" title="Search apps and files" data-toggle onClick={()=>show('start')}><Search size={22}/></button>
         {ids.filter(id=>pinned.includes(id)||apps[id]).map(id=>
-          <button key={id} data-id={id} title={programs[id][0]} aria-label={programs[id][0]} aria-pressed={active===id}
+          <button key={id} data-id={id} data-next={id===nextApp&&id!==active} title={programs[id][0]} aria-label={programs[id][0]} aria-pressed={active===id}
             className={apps[id]?'open':''} onClick={()=>toggle(id)}><AppIcon id={id} size={30}/></button>)}
       </div>
       <div className="desk-tray">
