@@ -7,15 +7,35 @@
     <meta name="description" content="Explore Microsoft IIS from requests to production in 48 lessons with interactive labs and quizzes." />
     <link rel="icon" href="/stack.svg" type="image/svg+xml" />
     <title>IIS Mastery · StackLab</title>
+    <!-- launch:style -->
   </head>
   <body>
-    <style>
-      .boot {display:grid;place-content:center;justify-items:center;gap:16px;position:fixed;inset:0;background:#090a0c;color:#edeef0;font:600 15px system-ui}
-      .boot:before {content:"";width:30px;height:30px;border-radius:50%;border:3px solid #293324;border-top-color:#bafb46;animation:boot 1s linear infinite}
-      @keyframes boot {to {transform:rotate(360deg)}}
-      @media(prefers-reduced-motion:reduce){.boot:before {animation:none}}
-    </style>
-    <div id="root"><div class="boot" role="status">Loading IIS Mastery…<noscript>Enable JavaScript to open the course.</noscript></div></div>
+    <div id="sl-launch" aria-label="StackLab startup" role="region" tabindex="-1">
+      <div class="sl-brand">
+        <!-- launch:brand -->StackLab
+      </div>
+      <div class="sl-build"><span id="sl-edition"></span><span>v<!-- launch:version --></span></div>
+      <div class="sl-center">
+        <!-- launch:server -->
+        <div class="sl-details">
+          <div class="sl-kicker" id="sl-kicker">Interactive course</div>
+          <div class="sl-name"><span id="sl-name">IIS Mastery</span><i></i></div>
+          <div class="sl-console">
+            <div class="sl-line">
+              <span id="sl-label" role="status" aria-atomic="true">Opening StackLab…</span>
+              <span class="sl-count" aria-hidden="true"><b id="sl-step">01</b> / 04</span>
+            </div>
+            <div id="sl-track" role="progressbar" aria-label="Startup milestones" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><i></i></div>
+          </div>
+          <noscript><div>Enable JavaScript and reload to open IIS Mastery.</div></noscript>
+          <div id="sl-recovery" hidden><button type="button" id="sl-retry">Reload</button><a href="#/" id="sl-cancel">Back to course</a></div>
+        </div>
+      </div>
+      <div id="sl-foot"><i></i><span id="sl-context">Microsoft IIS 10.0</span></div>
+      <button type="button" id="sl-enter" hidden>Enter now <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"><path d="m9 4 5 5-5 5M3 9h11"/></svg></button>
+    </div>
+    <div id="root"></div>
+    <!-- launch:script -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

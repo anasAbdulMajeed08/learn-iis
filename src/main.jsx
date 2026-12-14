@@ -32,6 +32,7 @@ const Capstone=lazy(()=>import('./guide/Capstone').then(m=>({default:m.Capstone}
 class WorkspaceBoundary extends Component{
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){window.stackLaunch.failed()}
   render(){
     if(!this.state.failed)return this.props.children
     return <div role="alert" className="workspace-error">
@@ -41,7 +42,14 @@ class WorkspaceBoundary extends Component{
     </div>
   }
 }
-const loading=<div className="boot" role="status">Opening workspace…</div>
+function Opening({route}){
+  useLayoutEffect(()=>{window.stackLaunch.pending(route)},[route])
+  return null
+}
+function Opened({route,animations}){
+  useLayoutEffect(()=>{window.stackLaunch.mounted(route,animations)},[route,animations])
+  return null
+}
 
 function Header({active,workspace}){
   const {data,setDialog}=useCourse()
@@ -213,7 +221,9 @@ function App(){
   const consoleView=kind==='manager'||kind==='browser'
   const active=({guide:'',capstone:'',lesson:'',dive:'',lab:'labs',quiz:'quizzes',review:'quizzes',mistakes:'quizzes'})[kind]??kind
   const close=()=>setDialog(null)
-  if(kind==='sandbox')return <WorkspaceBoundary><Suspense fallback={loading}><Sandbox leave={leavePlayground}/></Suspense></WorkspaceBoundary>
+  const loading=<Opening route={route}/>
+  const opened=<Opened route={route} animations={data.motion}/>
+  if(kind==='sandbox')return <WorkspaceBoundary><Suspense fallback={loading}><Sandbox leave={leavePlayground}/>{opened}</Suspense></WorkspaceBoundary>
   return <Context.Provider value={{data,update,complete,notify,setDialog,dialog,route,mark}}>
     <Header active={active} workspace={workspace||kind==='setup'&&data.setup?.port}/>
     {storageError&&<p className="storage-warning">Browser storage is unavailable. Export progress from your profile before closing.</p>}
@@ -232,6 +242,7 @@ function App(){
       {kind==='quizzes'&&<Quizzes/>}
       {['quiz','review','mistakes'].includes(kind)&&<QuizPage m={m}/>}
       {['progress','bookmarks'].includes(kind)&&<Progress savedOnly={kind==='bookmarks'}/>}
+      {opened}
       </Suspense></WorkspaceBoundary>
     </main>
     <footer className="wrap"><span>StackLab &nbsp; / &nbsp; Microsoft IIS 10.0</span><button onClick={()=>setDialog('glossary')}><BookText size={16}/>IIS glossary</button></footer>
@@ -242,4 +253,5 @@ function App(){
     <div role="status" className={message?'toast show':'toast'}>{message&&<><Check size={18}/>{message}</>}</div>
   </Context.Provider>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+window.stackLaunch.start()
+createRoot(document.getElementById('root')).render(<WorkspaceBoundary><App/></WorkspaceBoundary>)

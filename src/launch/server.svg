@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sl-machine" viewBox="-550 -124 1100 378" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="sl-chassis">
+      <stop stop-color="#777f85"/><stop offset=".02" stop-color="#252a30"/><stop offset=".28" stop-color="#111418"/>
+      <stop offset=".465" stop-color="#3d4246"/><stop offset=".49" stop-color="#9ca4ac"/><stop offset=".51" stop-color="#63696e"/>
+      <stop offset=".54" stop-color="#101319"/><stop offset=".94" stop-color="#282e34"/><stop offset="1" stop-color="#777f85"/>
+    </linearGradient>
+    <linearGradient id="sl-lid" x1=".1" y1=".8" x2=".8" y2="0">
+      <stop stop-color="#111418"/><stop offset=".25" stop-color="#30353a"/><stop offset=".64" stop-color="#15181c"/><stop offset="1" stop-color="#373e43"/>
+    </linearGradient>
+    <linearGradient id="sl-trim" x2="1" y2=".18">
+      <stop stop-color="#b4bfc0"/><stop offset=".2" stop-color="#353c42"/><stop offset=".42" stop-color="#838c94"/>
+      <stop offset=".6" stop-color="#f1f4f5"/><stop offset=".78" stop-color="#484f54"/><stop offset="1" stop-color="#d1d9de"/>
+    </linearGradient>
+    <linearGradient id="sl-plate" x1=".12" y1=".15" x2=".85" y2=".82">
+      <stop stop-color="#5b6368"/><stop offset=".28" stop-color="#21262c"/><stop offset=".62" stop-color="#0b0e13"/><stop offset="1" stop-color="#393f43"/>
+    </linearGradient>
+    <linearGradient id="sl-reflection">
+      <stop stop-color="currentColor" stop-opacity="0"/><stop offset=".44" stop-color="currentColor" stop-opacity=".85"/>
+      <stop offset=".54" stop-color="currentColor" stop-opacity=".92"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="sl-radiance">
+      <stop stop-color="currentColor" stop-opacity=".56"/><stop offset=".48" stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sl-fade"><stop offset=".15" stop-color="white"/><stop offset=".98" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="sl-grid-fade"><ellipse cy="121" rx="550" ry="159" fill="url(#sl-fade)"/></mask>
+    <pattern id="sl-grid" width="92" height="50" patternUnits="userSpaceOnUse">
+      <path d="M0 0 92 50M0 50 92 0" stroke="currentColor" opacity=".18" stroke-width=".8"/>
+      <circle cx="46" cy="25" r="1.3" fill="currentColor" opacity=".6"/>
+    </pattern>
+    <pattern id="sl-vent" width="4" height="12" patternUnits="userSpaceOnUse">
+      <rect width="4" height="12" fill="#020405"/><path d="M1 0V12" stroke="#40474a" stroke-width=".8"/>
+    </pattern>
+    <pattern id="sl-mesh" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4V4" stroke="#777b81" opacity=".33"/>
+    </pattern>
+    <filter id="sl-glow" x="-40%" y="-100%" width="180%" height="300%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3.7"/>
+    </filter>
+    <path id="sl-diamond" d="M-155 -4 -8 -84Q0 -88 8 -84L155 -4Q162 0 155 4L8 84Q0 88 -8 84L-155 4Q-162 0 -155 -4Z"/>
+    <path id="sl-light" d="M-147 10 -41 68M40 68 146 10" stroke="currentColor" stroke-width="2.4"/>
+    <g id="sl-slots">
+      <rect width="91" height="16" rx="2" fill="url(#sl-vent)" stroke="#393f44" stroke-width=".7"/>
+      <rect x="115" y="5" width="16" height="6" rx="1.2" fill="#0a0d10" stroke="#697377"/>
+      <path d="M118 8H128" stroke="#282e32"/>
+      <g fill="currentColor" class="sl-led"><rect x="96" y="7" width="3" height="3"/><rect x="102" y="7" width="3" height="3"/><rect x="108" y="7" width="3" height="3"/></g>
+    </g>
+    <g id="sl-blade">
+      <use href="#sl-diamond" y="40" fill="currentColor" filter="url(#sl-glow)" opacity=".55"/>
+      <use href="#sl-diamond" y="37" fill="#020306" stroke="currentColor" stroke-width="2"/>
+      <path d="M-158.5 0V31Q-158.5 34 -154 37L-9 116Q0 121 9 116L154 37Q158.5 34 158.5 31V0" fill="url(#sl-chassis)" stroke="#697075" stroke-width=".7"/>
+      <path d="m-155 5 146 80q9 5 18 0l146-80v25L9 110q-9 5-18 0l-146-80Z" fill="#06080b"/>
+      <use href="#sl-slots" transform="translate(-147 14) skewY(28.5)"/>
+      <g transform="translate(16 85) skewY(-28.5)">
+        <rect width="134" height="16" fill="url(#sl-vent)" rx="2" stroke="#30363a" stroke-width=".8"/>
+        <path d="M0 8H133M30 0V16M100 0V16" stroke="#0a0c0e" stroke-width="2.5"/>
+      </g>
+      <use href="#sl-diamond" fill="url(#sl-lid)" stroke="url(#sl-trim)" stroke-width="1.4"/>
+      <use href="#sl-diamond" transform="scale(.94)" fill="url(#sl-mesh)" stroke="#0a0c10" stroke-width="3"/>
+      <use href="#sl-diamond" transform="scale(.88)" stroke="#868f91" stroke-width=".7" opacity=".75"/>
+      <use href="#sl-light" filter="url(#sl-glow)"/>
+      <use href="#sl-light"/>
+      <path d="M-153 35 -8 114Q0 118 8 114L153 35" stroke="url(#sl-trim)" stroke-width=".85"/>
+    </g>
+    <g id="sl-bus">
+      <path d="M-110 90 -206 38H-311L-379 1H-503M-119 97 -226 97 -301 56H-460L-520 23M-91 130H-188L-246 162H-339L-413 202H-525M-48 171 -159 231H-290M-120 116H-295L-355 83H-512" stroke="currentColor" opacity=".4"/>
+      <g fill="currentColor">
+        <circle cx="-311" cy="38" r="2.3"/><circle cx="-301" cy="56" r="2.7"/><circle cx="-188" cy="130" r="2"/><circle cx="-355" cy="83" r="2"/>
+        <path d="m-237 162-9-5-9 5 9 5zm-170-161-7-4-7 4 7 4zm63 82-11-6-11 6 11 6z"/>
+      </g>
+      <path d="M-114 102H-239L-308 64H-466L-521 34M-92 138H-182L-242 171H-331L-392 205H-466" stroke="currentColor" opacity=".25"/>
+      <path class="sl-data" d="M-521 34 -466 64H-308L-239 102H-114M-466 205H-392L-331 171H-242L-182 138H-92" stroke="currentColor" stroke-width="2" stroke-dasharray="13 434" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <ellipse cy="118" rx="299" ry="125" fill="url(#sl-radiance)" opacity=".45"/>
+  <g mask="url(#sl-grid-fade)">
+    <path d="M-550-100H550V256H-550Z" fill="url(#sl-grid)"/>
+    <use href="#sl-bus"/><use href="#sl-bus" transform="scale(-1 1)"/>
+    <use href="#sl-diamond" transform="translate(0 129) scale(1.44)" stroke="currentColor" opacity=".55" stroke-dasharray="3 5"/>
+    <use href="#sl-diamond" transform="translate(0 129) scale(1.81)" stroke="currentColor" opacity=".24"/>
+  </g>
+  <g class="sl-stack">
+    <g transform="translate(0 104)">
+      <use href="#sl-blade"/>
+      <use href="#sl-diamond" fill="url(#sl-radiance)"/>
+      <use href="#sl-diamond" transform="scale(.87)" fill="url(#sl-reflection)" filter="url(#sl-glow)"/>
+    </g>
+    <g class="sl-middle">
+      <use href="#sl-blade" y="48"/>
+      <use href="#sl-diamond" y="48" fill="url(#sl-radiance)"/>
+      <use href="#sl-diamond" transform="translate(0 48) scale(.87)" fill="url(#sl-reflection)" filter="url(#sl-glow)"/>
+    </g>
+    <g class="sl-top">
+      <use href="#sl-blade" y="-8"/>
+      <use href="#sl-diamond" transform="translate(0 -8) scale(.72)" fill="#050609" stroke="#454b50" stroke-width="2"/>
+      <use href="#sl-diamond" transform="translate(0 -13) scale(.695)" fill="url(#sl-plate)" stroke="url(#sl-trim)" stroke-width="1.8"/>
+      <use href="#sl-diamond" transform="translate(0 -13) scale(.665)" stroke="#111318" stroke-width="1.4"/>
+      <g transform="matrix(1 .543 -1 .543 0 -14)" fill="currentColor">
+        <path id="sl-window" d="M-29 -29H-2V-2H-29ZM2 -29H29V-2H2ZM-29 2H-2V29H-29ZM2 2H29V29H2Z"/>
+        <use href="#sl-window" filter="url(#sl-glow)" opacity=".4"/>
+      </g>
+    </g>
+  </g>
+</svg>
