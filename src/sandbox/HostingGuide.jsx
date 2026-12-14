@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {
   Activity,ArrowRight,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronUp,Copy,ExternalLink,
-  LocateFixed,Map,MapPin,Monitor,Network,Pause,Route,Server,ShieldCheck,SquareTerminal,Trophy,X
+  LocateFixed,Map,MapPin,Monitor,Network,Pause,RotateCcw,Route,Server,ShieldCheck,SquareTerminal,Trophy,X
 } from 'lucide-react'
 import {Monument} from '../guide/Guide'
 import {hostingStages as stages,hostingSteps as steps,hostingContext,startHosting} from './hosting.js'
@@ -78,11 +78,11 @@ function useReward(position){
     previous.current=position
     if(position<=from){setReward(null);return}
     const kind=position===steps.length?'complete':currentStage(from)===currentStage(position)?'step':'stage'
-    setReward({from,kind})
+    setReward({from,kind,position})
     const timer=setTimeout(()=>setReward(null),kind==='step'?1900:2500)
     return ()=>clearTimeout(timer)
   },[position])
-  return reward
+  return reward?.position===position?reward:null
 }
 
 function Tracking({position,reward,peek,checks}){
@@ -228,7 +228,36 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
   </aside>
 }
 
-export function HostingMap({api,initial,close,resume}){
+function RestartPath({position,restart}){
+  const ref=useRef(null)
+  function confirm(){
+    ref.current.close()
+    restart()
+  }
+  return <>
+    <button className="hg-restart" aria-haspopup="dialog" aria-label="Restart guided path"
+      onClick={()=>ref.current.showModal()}>
+      <RotateCcw size={16}/><span>Restart<span> guided path</span></span>
+    </button>
+    <dialog className="hg-confirm" ref={ref} aria-labelledby="hg-restart-title" aria-describedby="hg-restart-detail"
+      onClick={e=>{if(e.target===ref.current)ref.current.close()}}>
+      <div className="hg-confirm-body">
+        <div className="hg-eyebrow"><RotateCcw size={16}/>Guided path <i/> WEB01</div>
+        <h2 id="hg-restart-title">Restart guided path?</h2>
+        <div id="hg-restart-detail">
+          <p>This clears your progress <strong>({position} of {steps.length} steps)</strong> and takes you back to step 1, <strong>{steps[0].title}</strong>.</p>
+          <p>Your files, IIS settings, practice tasks and course progress stay intact. Open windows will be minimized.</p>
+        </div>
+        <div className="hg-confirm-actions">
+          <button onClick={()=>ref.current.close()}>Cancel</button>
+          <button onClick={confirm}>Restart path</button>
+        </div>
+      </div>
+    </dialog>
+  </>
+}
+
+export function HostingMap({api,initial,close,resume,restart}){
   const ref=useRef(null)
   const position=api.hosting?.position??0
   const complete=position===steps.length
@@ -249,7 +278,7 @@ export function HostingMap({api,initial,close,resume}){
     return ()=>node.close()
   },[])
   return <dialog ref={ref} className="hosting-map" aria-labelledby="hg-title" style={{'--tone':stage.color}}
-    onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+    onCancel={e=>{if(e.target===ref.current)close()}} onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="hg-map-body">
       <div className="hg-map-top">
         <div><div className="hg-eyebrow"><Route size={15}/>Guided path <i/> WEB01</div>
@@ -284,8 +313,9 @@ export function HostingMap({api,initial,close,resume}){
       </div>
     </div>
     <div className="hg-footer">
-      {index!==position&&!complete?<button onClick={()=>pick(here)}><LocateFixed size={16}/>Back to my step</button>:
-        <span>{complete?'All checks passed':'Progress follows your actions on this desktop.'}</span>}
+      {api.hosting&&<RestartPath position={position} restart={restart}/>}
+      {index!==position&&!complete?<button className="hg-return" onClick={()=>pick(here)}><LocateFixed size={16}/>Back to my step</button>:
+        !api.hosting&&<span>Progress follows your actions on this desktop.</span>}
       <button className="hg-cta" onClick={resume}>{complete?'View results':api.hosting?'Resume guide':'Start guide'}<ArrowRight size={17}/></button>
     </div>
   </dialog>

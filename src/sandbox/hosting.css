@@ -72,9 +72,31 @@
 .hg-preview-goal{color:var(--tone);font-size:13px}
 .hg-preview code{white-space:pre-wrap;display:block;overflow-wrap:anywhere;margin-top:12px;color:#cfddf0;font:12px/1.65 var(--mono)}
 .hg-footer{border-top:1px solid var(--line);padding:18px 34px;justify-content:space-between;background:#0a0f18;font-size:13px;color:var(--muted)}
-.hg-footer>button:first-child{color:#c6def8;text-align:left}
-.hg-footer>button:first-child:hover{color:white}
+.hg-footer .hg-return{color:#c6def8;min-height:38px;text-align:left}
+.hg-footer .hg-return:hover{color:white}
+.hg-restart~.hg-return{margin-left:auto;margin-right:14px}
 .hg-footer .hg-cta{flex:none}
+.hg-footer .hg-restart{min-height:40px;padding:8px 13px;border:1px solid #394353;border-radius:10px;color:#c3cfe1;font-weight:600}
+.hg-restart:is(:hover,:focus-visible){color:#ffd0a3;border-color:#ffb36b80;background:#ffb36b0d}
+.hg-restart svg{transition:transform .34s ease-out}
+.hg-restart:is(:hover,:focus-visible) svg{transform:rotate(-65deg)}
+.hg-confirm{
+  --tone:#ffbc83;width:min(440px,92vw);max-width:none;padding:0;overscroll-behavior:contain;
+  border-radius:20px;border:1px solid #435065;color:#f5f9ff;font-size:14px;
+  background:radial-gradient(ellipse at 0 0,#38282285,transparent 64%),#101823;box-shadow:0 25px 85px #0008;
+}
+.hg-confirm[open]{animation:desk-rise .2s ease-out}
+.hg-confirm::backdrop{background:#020713af;backdrop-filter:blur(5px)}
+.hg-confirm-body{padding:clamp(18px,4vw,27px)}
+.hg-confirm h2{margin:14px 0 12px;font-size:clamp(21px,5vw,26px);line-height:1.2;letter-spacing:-.045em}
+.hg-confirm p+p{margin-top:10px}
+.hg-confirm strong{color:#e0e9f6;font-weight:650}
+.hg-confirm-actions{margin-top:22px;display:flex;justify-content:flex-end;gap:10px}
+.hg-confirm-actions button{justify-content:center;padding:10px 16px;min-height:42px;font-weight:700;border-radius:9px;background:#ffffff0f}
+.hg-confirm-actions button:hover{background:#ffffff20}
+.hg-confirm-actions button:last-child{color:#341908;background:var(--tone)}
+.hg-confirm-actions button:last-child:hover{background:#ffd1a7}
+.hosting-map .hg-confirm-actions button:last-child:focus-visible{outline-color:#341908;outline-offset:-4px}
 .hosting-guide{display:flex;flex-direction:column;position:relative;z-index:12;min-height:0;flex:none;isolation:isolate;border-top:1px solid var(--line);background:linear-gradient(115deg,#101a2c,#0d111a 65%);box-shadow:-4px 0 30px #070b172f}
 .hosting-guide[data-expanded=true]{position:absolute;top:57px;right:0;bottom:54px;border-left:1px solid var(--line);width:var(--hg-width)}
 .hg-head{padding:12px 13px;gap:6px;border-bottom:1px solid var(--line)}
@@ -200,6 +222,9 @@
   [data-expanded=false]>.hg-head button span{display:none}
 }
 @media(max-width:620px){
+  .hg-footer{flex-wrap:wrap}
+  .hg-restart~.hg-return{order:-1;flex-basis:100%;justify-content:center;margin:0}
+  .hg-restart span span{display:none}
   .desk-bar .hosting-toggle span,.desk-bar .desk-tasks span,.desk-bar .desk-sep{display:none}
   .desk-bar .hosting-toggle{padding:0 7px;gap:4px}
   .desk-bar button.desk-tasks{padding:0}

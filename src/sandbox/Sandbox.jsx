@@ -235,11 +235,17 @@ export default function Sandbox({leave}){
     hide()
     setMap({stage})
   }
-  function resumeGuide(){
+  function openGuide(hosting){
     setMap(null)
     setPin(false)
     setExpanded(true)
-    commit({hosting:machine.hosting?{...machine.hosting,active:true}:startHosting(machine)})
+    commit({hosting:hosting?{...hosting,active:true}:startHosting(machine)})
+  }
+  function restartGuide(){
+    // Keep unsaved work open and require a fresh visit to Server Manager.
+    minimizeAll()
+    openGuide()
+    notify('Guided path restarted at step 1')
   }
   function pauseGuide(){
     commit({hosting:{...machine.hosting,active:false}})
@@ -295,7 +301,8 @@ export default function Sandbox({leave}){
     {guiding&&<HostingGuide api={api} active={active} checks={checks&&checks.id===step?.id?checks:null} view={viewPath} pause={pauseGuide}
       expanded={guideOpen} expand={()=>setExpanded(!guideOpen)}
       launch={(...args)=>{if(!wide)setExpanded(false);launch(...args)}}/>}
-    {map&&<HostingMap api={api} initial={map.stage} close={()=>setMap(null)} resume={resumeGuide}/>}
+    {map&&<HostingMap api={api} initial={map.stage} close={()=>setMap(null)}
+      resume={()=>openGuide(machine.hosting)} restart={restartGuide}/>}
     <div className="desk-dock">
       <button className="desk-machine" title="Open Server Manager" onClick={()=>launch('server')}><Monitor size={17}/><span>WEB01</span><i className={machine.running?'on':''}/><small>{machine.running?'IIS online':machine.installed?'Service off':'IIS off'}</small></button>
       <div className="desk-launchers">

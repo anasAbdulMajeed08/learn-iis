@@ -26,6 +26,8 @@ The **Live** row follows the active window. Type a PowerShell command or folder 
 
 **Pause guide** or switching to **Practice tasks** pauses tracking. The saved position belongs to WEB01, separate from the main course path. A playground reset also clears this guide. Confirming a step records that you completed it, even if you later edit the site. The last three questions cover real deployment decisions. A completed lab does not provision a production server.
 
+To start over, open **Guided path → Restart guided path** and confirm with **Restart path**. On narrow screens the button reads **Restart**. This resets the 24 steps to zero and minimizes open windows. Your files, IIS sites, practice tasks and course progress stay intact. The guide picks an unused project name if Orbit already exists. **Cancel** or **Escape** returns to the same preview.
+
 ### Free practice
 
 **Preview a file in Edge** by dragging **Documents → Starter.html** from File Explorer onto the simulated Edge window, desktop shortcut or taskbar icon. On a phone, select the file and tap **Preview in Edge**. Edit it in Notepad, save and refresh Edge to see the new version. A local preview uses the simulated drive and works with IIS off. When a file belongs to a configured site, **Open via IIS** sends a request to that site and enables **Inspect**.
