@@ -1,5 +1,13 @@
 # IIS Mastery release notes
 
+## 1.5.1 · 2026-12-14
+
+### Changed
+
+- The live dot pulses and the current stage has a breathing glow. A small light travels toward the next stage. The instructions and verified progress stay still as you read.
+- The guide pauses these effects behind dialogs and stops them when the path is complete. System and profile motion preferences apply to both the open and folded guide.
+- Added Chrome checks for idle motion, pause and resume, reload, completion and reduced motion. Existing saves and progress are unchanged.
+
 ## 1.5.0 · 2026-12-14
 
 ### Added
