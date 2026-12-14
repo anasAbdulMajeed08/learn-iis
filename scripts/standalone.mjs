@@ -26,9 +26,21 @@ assert(!css.includes('url(./assets/'),'Fonts must be embedded')
 const notices=['@fontsource-variable/plus-jakarta-sans','@fontsource/ibm-plex-mono','lucide-react','react','react-dom','scheduler']
   .map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n')
 writeFileSync('dist/THIRD-PARTY.txt',notices)
+// Finish editing the shell before inserting the bundle. Notepad templates
+// inside the JavaScript contain their own </body> and </html> strings.
+const noticeText=notices.replaceAll('&','&amp;').replaceAll('<','&lt;')
+const moduleText=js.replace(/<\/script/gi,'<\\/script')
 html=html.replace('./stack.svg',data('stack.svg'))
-  .replace(styleLink,()=>'<style>'+css+'</style>')
-  .replace(scriptTag,()=>'<script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
-  .replace('</body>',()=>'<template id="third-party-notices">'+notices.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template>\n  </body>')
+  .replace(styleLink,'')
+  .replace(scriptTag,'')
+  .replace(/<\/body>\s*<\/html>\s*$/,()=>[
+    '<style>'+css+'</style>',
+    '<template id="third-party-notices">'+noticeText+'</template>',
+    '<script type="module">'+moduleText+'</script>',
+    '</body></html>'
+  ].join('\n'))
+const root=html.indexOf('id="root"')
+const credits=html.indexOf('id="third-party-notices"')
+assert(root>=0&&credits>root&&html.indexOf('<script type="module">',credits)>credits,'Invalid standalone shell')
 writeFileSync('IIS Mastery.html',html)
 console.log('Standalone course written to IIS Mastery.html')
