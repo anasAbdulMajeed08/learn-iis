@@ -111,8 +111,8 @@ try{
   await click('Resume guide','.hosting-map')
   await step('folder',{advance:false})
   await click('Open Sites','.hosting-guide')
-  await field('Folder address').waitFor()
-  assert.equal(await field('Folder address').inputValue(),'C:\\Sites')
+  // The window mounts before Explorer applies its launch path.
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Folder address"]')?.value==='C:\\Sites')
   await click('New folder','.vf-tools')
   await field('Folder name').fill('Orbit')
   await click('Create','.vf-panel')
