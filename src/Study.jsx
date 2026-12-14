@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {Fragment,useState} from 'react'
 import {ReadingProgress} from './ReadingProgress'
 import {ArrowLeft, ArrowRight, BookText, ChevronDown, CircleAlert, Clock3, FlaskConical, MonitorCog, Images, Globe2} from 'lucide-react'
 import {Art,useCourse,ModuleSteps,SaveButton,Code,Reference,Meter} from './ui'
@@ -23,6 +23,12 @@ function LinkedText({text}){
     return <button key={i} className="term" title={'Define '+term} onClick={()=>setDialog({term})}>{part}</button>
   })
 }
+function ReaderTitle({title}){
+  return <h1>{title.split(' ').map((word,i)=><Fragment key={i}>
+    {i>0&&' '}<span style={{'--word':i}}>{word}</span>
+  </Fragment>)}</h1>
+}
+
 export function Lesson({m,lesson:l}){
   const {data,setDialog}=useCourse()
   const [expanded,toggle]=useState(false)
@@ -51,7 +57,7 @@ export function Lesson({m,lesson:l}){
       <div className="study-title" tabIndex={-1}>
         <div className="spaced"><div className="eyebrow"><i/>Lesson {pad(l.id)} / 04</div>
           <div className="meta"><span><Clock3/>{l.minutes} min</span><SaveButton path={l.path}/></div></div>
-        <h1>{l.title}</h1>
+        <ReaderTitle title={l.title}/>
         <p>{l.lead}</p>
       </div>
       <ReadingProgress sections={l.sections}/>
@@ -85,7 +91,7 @@ export function DeepDive({m}){
     <a className="back" href="#/"><ArrowLeft/>Learning path</a>
     <div className="study-title" tabIndex={-1}>
       <div className="eyebrow"><i/>Deep dive · Module {pad(m.id)}</div>
-      <h1>{extra.title}</h1><p>{extra.lead}</p>
+      <ReaderTitle title={extra.title}/><p>{extra.lead}</p>
     </div>
     <ReadingProgress sections={extra.sections} deep/>
     {extra.sections.map(s=><section key={s.title} tabIndex={-1}><h2>{s.title}</h2><p><LinkedText text={s.body}/></p></section>)}

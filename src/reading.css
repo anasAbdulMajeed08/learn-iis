@@ -98,6 +98,21 @@
 /* Each block shares a viewport-aligned falloff with the blocks beside it.
    Focused terms, controls and the assessment stay readable. */
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  /* Hinge at the top to keep the reading line stable. Focus clears the
+     mask independently so controls don't move between press and click. */
+  :root:not(.reduce) .lesson [data-reading-tilt]{
+    --pitch:-16deg;--depth:-66px;
+    transform-origin:50% 0;
+    transform:perspective(1000px) translateZ(calc(var(--read-depth)*var(--depth))) rotateX(calc(var(--read-depth)*var(--pitch)));
+  }
+  :root:not(.reduce) .lesson p[data-reading-tilt]{--pitch:-27deg;--depth:-50px}
+  :root:not(.reduce) .lesson .deep-link{transition-property:color,border-color,background-color}
+  :root:not(.reduce) .lesson :is(h1,h2)[data-reading-tilt]{--pitch:-43deg;--depth:-85px}
+  :root:not(.reduce) .lesson .study-title h1 span{
+    display:inline-block;max-width:100%;overflow-wrap:anywhere;transform-origin:50% 90%;
+    animation:reader-title .55s cubic-bezier(.2,.75,.3,1) calc(var(--word)*46ms) backwards;
+  }
+  :root:has(#sl-launch:not([hidden]):not(.sl-exit)) .lesson .study-title h1 span{animation-play-state:paused}
   :root:not(.reduce) .lesson [data-reading-fade]:not(:focus-within){
     mask-image:linear-gradient(to bottom,
       black var(--reveal-edge),
@@ -107,6 +122,10 @@
       #0002 calc(var(--reveal-edge) + 21dvh));
   }
   .lesson [data-reading-fade]:has(:is(button,a,input,select):hover){mask-image:none!important}
+}
+@keyframes reader-title{
+  from{opacity:.18;transform:perspective(640px) translate3d(0,14px,-46px) rotateX(-52deg)}
+  to{opacity:1;transform:perspective(640px) translate3d(0,0,0) rotateX(0)}
 }
 .reader-auto{
   display:flex;align-items:center;background:#131619;border:1px solid #30353a;

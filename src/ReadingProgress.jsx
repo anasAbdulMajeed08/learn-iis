@@ -2,7 +2,8 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {ArrowDown,ArrowUp,ChevronDown,List,Pause,Play} from 'lucide-react'
 import {useCourse} from './ui'
 import {pad} from './model'
-import {useAutoScroll,useReaderMotion,watchReader} from './readingMotion'
+import {useReaderMotion,watchReader} from './readingMotion'
+import {useAutoScroll,useReaderScroll} from './readerScroll'
 import './reading.css'
 
 // On tall screens, the last few headings may never reach the sticky bar.
@@ -94,6 +95,7 @@ export function ReadingProgress({sections,deep=false}){
   const {data}=useCourse()
   const bar=useRef(null),targets=useRef([]),trigger=useRef(null)
   const motion=useReaderMotion(data.motion)
+  const scrollToSection=useReaderScroll(motion)
   const {index,percent,points}=useReadingPosition(bar,targets,motion)
   const [menu,showMenu]=useState(null)
   const titles=['Overview',...sections.map(s=>s.title),...(deep?['Test your understanding']:['Worked example','Knowledge check'])]
@@ -106,9 +108,8 @@ export function ReadingProgress({sections,deep=false}){
     showMenu(null)
     play(false)
     const target=targets.current[to]
-    const behavior=motion?'smooth':'instant'
     target.focus({preventScroll:true})
-    window.scrollTo({top:anchors(bar.current,targets.current)[to],behavior})
+    scrollToSection(anchors(bar.current,targets.current)[to])
   }
   function placeMenu(){
     const rect=bar.current.getBoundingClientRect()

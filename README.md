@@ -16,11 +16,13 @@ The loader follows the operating system’s reduced motion preference and **Lear
 
 The bar below the introduction follows you through lessons and deep dives. Select the section title to jump to a heading, or use the arrows to move one section at a time. **Escape** closes the menu. The percentage follows your scroll position in either direction and reaches 100% at the knowledge check. Reopening a page starts at the overview. Course credit and XP still depend on passing the activities.
 
-As you scroll, the bottom quarter of the reading column fades into view. The upper three quarters stay clear. Hover over a dot on the progress line to preview a section title, or select the dot to jump there.
+Titles settle into place one word at a time. As you scroll, headings, paragraphs and examples tilt into view in the bottom quarter of the screen. They sit flat at full brightness in the upper three quarters.
+
+Wheel scrolling and section jumps ease to a stop. Reverse the wheel, tap or press a key to interrupt a glide. Touch scrolling, keyboard navigation, zoom and scrolling inside menus keep their usual controls. Hover over a dot on the progress line to preview a section title, or select the dot to jump there.
 
 Choose **Auto-scroll** to read hands-free. On a phone, tap the play icon to reveal the speed menu. Choose 0.5×, 1×, 1.5× or 2×. Scrolling manually, interacting with the lesson or switching tabs pauses playback. It stops at the knowledge check and leaves your answers to you.
 
-To keep the entire page fully visible, turn off **Learner profile → Interface animations** or enable reduced motion on your device. Section navigation and progress tracking still work, and auto-scroll is hidden.
+To read without motion or fading, turn off **Learner profile → Interface animations** or enable reduced motion on your device. Forced colors also disable these effects. Scrolling uses the browser’s normal behavior, section jumps are instant, progress tracking still works and auto-scroll is hidden.
 
 ## Windows Playground
 
@@ -158,7 +160,7 @@ The optional Windows tasks are intended for an isolated disposable lab VM with t
 
 ## Development
 
-Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and uses local Plus Jakarta Sans and IBM Plex Mono font files. GSAP Observer updates the reading fade, and ScrollToPlugin drives optional auto-scroll. Both ship with the offline file. Artwork credits and generation prompts are in [docs/artwork.md](docs/artwork.md).
+Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and uses local Plus Jakarta Sans and IBM Plex Mono font files. GSAP Observer tracks the reading fade and perspective. ScrollToPlugin drives wheel scrolling, section jumps and optional auto-scroll. Both ship with the offline file. Artwork credits and generation prompts are in [docs/artwork.md](docs/artwork.md).
 
 | Command | Purpose |
 | --- | --- |
@@ -166,7 +168,7 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm run dev` | Serve the development app |
 | `npm run build` | Produce the static site in `dist/` and rebuild `IIS Mastery.html` |
 | `npm run verify` | Build both editions, run the automated tests and check the loading screen in local Chrome |
-| `npm run test:reading` | Check rendered text brightness, auto-scroll, jumps, keyboard controls, motion settings, phone and tall layouts, and course credit |
+| `npm run test:reading` | Check text brightness and tilt, title timing, controls in perspective, wheel input, auto-scroll, jumps, keyboard controls, motion settings, phone and tall layouts, and course credit |
 | `npm run test:launch` | Check startup and error recovery against the current web and offline builds |
 | `npm test` | Validate course data, lab solutions and progress rules |
 | `QA_CAPSTONE_URL=offline npm test` | Include all five migration cases in Chrome against the rebuilt standalone file |

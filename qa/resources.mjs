@@ -96,6 +96,9 @@ try{
       }
       await reader.locator('.reader-trigger').click()
       await reader.locator('.reader-menu').waitFor()
+      // Leave the deep dive while a wheel glide and the section menu are active.
+      await reader.evaluate(node=>node.closest('article').dispatchEvent(
+        new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:350})))
     }
     await page.evaluate(()=>location.hash='/bookmarks')
     await loc('main[data-route=bookmarks]').waitFor()
