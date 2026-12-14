@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import {ArrowDown,ArrowUp,ChevronDown,List} from 'lucide-react'
 import {useCourse} from './ui'
 import {pad} from './model'
@@ -102,10 +102,12 @@ export function ReadingProgress({sections,deep=false}){
     const rect=bar.current.getBoundingClientRect()
     showMenu(rect.top>innerHeight-rect.bottom?'above':'below')
   }
-  useEffect(()=>{
+  // Release focus listeners before the next route focuses its main element.
+  useLayoutEffect(()=>{
     if(!menu)return
+    const element=bar.current
     function dismiss(e){
-      if(!bar.current.contains(e.target))showMenu(null)
+      if(!element.contains(e.target))showMenu(null)
     }
     function escape(e){
       if(e.key!=='Escape')return
