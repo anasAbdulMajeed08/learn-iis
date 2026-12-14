@@ -1,5 +1,21 @@
 # IIS Mastery release notes
 
+## 1.6.0 · 2026-12-14
+
+### Added
+
+- All 48 lessons and 12 deep dives show a sticky section title, reading percentage and gently pulsing marker. The current heading lights up as you scroll.
+- Open the title menu to jump to a section or use the arrows to move between adjacent sections. System and profile motion settings control the animation and smooth scrolling.
+- Browser checks cover scrolling in both directions, keyboard navigation, phone and tall screen layouts, motion preferences and cleanup across repeated visits.
+
+### Fixed
+
+- Direct links to reading pages load the progress bar and course navigation styles immediately, even on a first visit before opening IIS Manager.
+
+### Compatibility
+
+Reading position resets when you reopen a page. Scrolling leaves saved course progress, guided steps and XP unchanged.
+
 ## 1.5.1 · 2026-12-14
 
 ### Changed
