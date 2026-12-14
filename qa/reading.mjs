@@ -17,6 +17,9 @@ const menu=loc('.reader-menu')
 const current=loc('article.lesson > section[data-reading-current=true]')
 const shot=name=>page.screenshot({path:'qa/screens/reading-'+name+'.png'})
 const button=(container,name)=>container.getByRole('button',{name,exact:true})
+const play=button(bar,'Start auto-scroll')
+const pause=button(bar,'Pause auto-scroll')
+const noAuto=async()=>assert.ok(!await play.isVisible()||await play.isDisabled(),'Reduced motion should disable auto-scroll')
 const jumpMenu=()=>button(bar,'Jump to section').click()
 const position=value=>meter.and(loc('[aria-valuenow="'+value+'"]')).waitFor()
 async function route(path){
@@ -46,6 +49,103 @@ async function unearned(){
   assert.deepEqual(data.done,[])
   assert.deepEqual(data.guideDone,[])
 }
+// Sample the same line of real lesson text in two positions. A parent mask can
+// change its rendered brightness without changing the paragraph's CSS opacity.
+async function brightness(fraction){
+  const clip=await loc('.lesson > section:nth-of-type(2) > p').evaluate(async(p,f)=>{
+    const height=Math.round(parseFloat(getComputedStyle(p).lineHeight))
+    const top=innerHeight*f-height/2
+    window.scrollTo({top:scrollY+p.getBoundingClientRect().top-top,behavior:'instant'})
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    const r=p.getBoundingClientRect()
+    return {x:Math.ceil(r.left),y:Math.round(r.top),width:Math.floor(r.width)-1,height}
+  },fraction)
+  assert.ok(Math.abs(clip.y+clip.height/2-page.viewportSize().height*fraction)<3)
+  const png=await page.screenshot({clip})
+  return page.evaluate(async base64=>{
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0))
+    const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+    const {width,height}=image
+    const ctx=new OffscreenCanvas(width,height).getContext('2d')
+    ctx.drawImage(image,0,0)
+    image.close()
+    const pixels=ctx.getImageData(0,0,width,height).data
+    let peak=0
+    for(let i=1;i<pixels.length;i+=4)peak=Math.max(peak,pixels[i])
+    return peak
+  },png.toString('base64'))
+}
+async function checkReveal(enabled){
+  await page.mouse.move(1,1)
+  for(const [width,height] of [[1440,900],[390,844]]){
+    await page.setViewportSize({width,height})
+    const low=await brightness(.95)
+    const edge=await brightness(.73)
+    const high=await brightness(.60)
+    const info=width+'px, motion '+enabled+', brightness '+low+' → '+edge+' → '+high
+    console.log(info)
+    assert.ok(high>155&&Math.abs(edge-high)<15,info)
+    assert.ok(enabled?low<high*.6:Math.abs(high-low)<15,info)
+    await middle()
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+  await position(0)
+}
+async function autoScroll(title){
+  await button(bar,'Jump to '+title).and(loc('.reader-stop')).click()
+  await current.getByRole('heading',{name:title,exact:true}).waitFor()
+  await page.waitForFunction(()=>document.querySelector('section[data-reading-current=true]').getBoundingClientRect().top<80)
+  await play.click()
+  const speed=bar.getByLabel('Auto-scroll speed',{exact:true})
+  await speed.focus()
+  await speed.selectOption('2')
+  assert.equal(await speed.inputValue(),'2')
+  const start={y:await page.evaluate(()=>scrollY),value:Number(await meter.getAttribute('aria-valuenow'))}
+  await page.waitForFunction(({y,value})=>scrollY>y+10&&
+    Number(document.querySelector('.reading-progress').getAttribute('aria-valuenow'))>value,start)
+  await middle()
+  await pause.click()
+  await play.waitFor()
+  const drift=await page.evaluate(async()=>{
+    const y=scrollY
+    for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)
+    return Math.abs(scrollY-y)
+  })
+  assert.ok(drift<=1,'Auto-scroll kept moving after pause')
+  await play.click()
+  await pause.waitFor()
+  await jumpMenu()
+  await menu.waitFor()
+  await play.waitFor()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:390,height:844})
+  await play.click()
+  await pause.waitFor()
+  await speed.selectOption('2')
+  await middle()
+  await shot('auto-mobile')
+  await page.mouse.move(2,2)
+  await page.mouse.wheel(0,60)
+  await play.waitFor()
+  // Start just before the check and allow the reader to stop on its own.
+  await page.evaluate(()=>{
+    const check=document.querySelector('.lesson>section:last-child')
+    const offset=document.querySelector('.reader-bar').offsetHeight+18
+    const end=Math.min(scrollY+check.getBoundingClientRect().top-offset,document.documentElement.scrollHeight-innerHeight)
+    window.scrollTo({top:end-40,behavior:'instant'})
+  })
+  await middle()
+  await play.click()
+  await pause.waitFor()
+  await position(100)
+  await pause.waitFor({state:'hidden'})
+  await unearned()
+  await page.setViewportSize({width:1440,height:900})
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+  await position(0)
+  await play.waitFor()
+}
 try{
   await mkdir('qa/screens',{recursive:true})
   if(url.startsWith('file:'))await page.context().setOffline(true)
@@ -55,6 +155,7 @@ try{
   await position(0)
   const motion=()=>bar.evaluate(node=>node.getAnimations({subtree:true}).some(a=>a.animationName==='reader-breathe'))
   assert.equal(await motion(),false)
+  await noAuto()
   await page.evaluate(()=>document.fonts.ready)
   assert.equal(await meter.getAttribute('aria-valuemin'),'0')
   assert.equal(await meter.getAttribute('aria-valuemax'),'100')
@@ -141,14 +242,26 @@ try{
   assert.ok(await button(bar,'Jump to section').evaluate(n=>document.activeElement===n))
   await button(bar,'Previous section').click()
   await position(0)
+  await checkReveal(true)
+  await autoScroll(first.sections[1].title)
+  await play.click()
+  await pause.waitFor()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await pause.waitFor({state:'hidden'})
+  await noAuto()
+  assert.equal(await loc('[data-reading-fade]').count(),0)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await play.waitFor()
   await button(page,'Learner profile').click()
   await page.getByLabel('Interface animations').uncheck()
   await page.keyboard.press('Escape')
   await loc('html.reduce').waitFor()
   assert.equal(await motion(),false)
+  await noAuto()
+  await checkReveal(false)
   await unearned()
   assert.deepEqual(errors,[])
-  console.log('Passed reading position, sticky controls, section jumps, mobile layout, tall screens, keyboard navigation, motion preferences, route reset and XP isolation')
+  console.log('Passed reading position, sticky controls, section jumps, auto-scroll, mobile layout, tall screens, keyboard navigation, motion preferences, route reset and XP isolation')
 }catch(error){
   console.error(page.url(),errors)
   await shot('failure')

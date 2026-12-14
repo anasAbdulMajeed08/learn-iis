@@ -1,7 +1,8 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {ArrowDown,ArrowUp,ChevronDown,List} from 'lucide-react'
+import {ArrowDown,ArrowUp,ChevronDown,List,Pause,Play} from 'lucide-react'
 import {useCourse} from './ui'
 import {pad} from './model'
+import {useAutoScroll,useReaderMotion,watchReader} from './readingMotion'
 import './reading.css'
 
 // On tall screens, the last few headings may never reach the sticky bar.
@@ -35,29 +36,35 @@ function locate(blocks,points,y,previous){
 }
 
 // Reading position is local to the article. Quizzes and guided checks own completion.
-function useReadingPosition(bar,targets){
-  const [position,setPosition]=useState({index:0,percent:0})
+function useReadingPosition(bar,targets,motion){
+  const [position,setPosition]=useState({index:0,percent:0,points:[]})
   useLayoutEffect(()=>{
     const element=bar.current
     const article=element.closest('article')
+    const page=article.closest('.page')
     const blocks=[...article.querySelectorAll(':scope > .study-title, :scope > section')]
     targets.current=blocks
     const last=blocks.length-1
-    let frame=0, index=-1, percent=-1
+    let frame=0, index=-1, percent=-1, points=[]
+    const reader=watchReader(article,schedule,motion)
     function measure(){
       frame=0
       const y=Math.max(0,window.scrollY)
-      const {index:next,fraction}=locate(blocks,anchors(element,blocks),y,index)
+      const measured=anchors(element,blocks)
+      const changed=!points.length||measured.some((point,i)=>Math.abs(point-points[i])>.5)
+      if(changed)points=measured
+      const {index:next,fraction}=locate(blocks,points,y,index)
+      reader.render?.()
       const value=next===last?100:Math.min(99,Math.round(fraction*100))
       element.style.setProperty('--read-position',(fraction*100).toFixed(2)+'%')
-      if(next!==index||value!==percent){
+      if(next!==index||value!==percent||changed){
         if(next!==index){
           blocks[index]?.removeAttribute('data-reading-current')
           blocks[next].dataset.readingCurrent='true'
         }
         index=next
         percent=value
-        setPosition({index,percent})
+        setPosition({index,percent,points})
       }
     }
     function schedule(){
@@ -68,33 +75,38 @@ function useReadingPosition(bar,targets){
     const resize=new ResizeObserver(schedule)
     resize.observe(article)
     resize.observe(document.body)
-    window.addEventListener('scroll',schedule,{passive:true})
+    page.addEventListener('animationend',schedule)
     window.addEventListener('resize',schedule)
     return ()=>{
       resize.disconnect()
       article.removeEventListener('focusin',schedule)
-      window.removeEventListener('scroll',schedule)
+      reader.dispose()
+      page.removeEventListener('animationend',schedule)
       window.removeEventListener('resize',schedule)
       cancelAnimationFrame(frame)
       blocks[index]?.removeAttribute('data-reading-current')
     }
-  },[bar,targets])
+  },[bar,targets,motion])
   return position
 }
 
 export function ReadingProgress({sections,deep=false}){
   const {data}=useCourse()
   const bar=useRef(null),targets=useRef([]),trigger=useRef(null)
-  const {index,percent}=useReadingPosition(bar,targets)
+  const motion=useReaderMotion(data.motion)
+  const {index,percent,points}=useReadingPosition(bar,targets,motion)
   const [menu,showMenu]=useState(null)
   const titles=['Overview',...sections.map(s=>s.title),...(deep?['Test your understanding']:['Worked example','Knowledge check'])]
   const last=titles.length-1
+  const end=points[last]||0
+  const {playing,play,speed,setSpeed}=useAutoScroll(bar,motion&&index!==last,end)
+  const scrollLabel=playing?'Pause auto-scroll':'Start auto-scroll'
 
   function jump(to){
     showMenu(null)
+    play(false)
     const target=targets.current[to]
-    const smooth=data.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-    const behavior=smooth?'smooth':'instant'
+    const behavior=motion?'smooth':'instant'
     target.focus({preventScroll:true})
     window.scrollTo({top:anchors(bar.current,targets.current)[to],behavior})
   }
@@ -139,11 +151,32 @@ export function ReadingProgress({sections,deep=false}){
       </button>)}
     </div>
     <span className="reader-value" aria-hidden="true"><span>Reading</span> {percent}%</span>
+    {motion&&end>last&&<div className="reader-auto" data-playing={playing}>
+      <button disabled={index===last} onClick={()=>play(!playing)} title={scrollLabel} aria-label={scrollLabel}>
+        {playing?<Pause size={14} fill="currentColor"/>:<Play size={14} fill="currentColor"/>}
+        <span>{playing?'Pause':'Auto-scroll'}</span>
+      </button>
+      <select value={speed} aria-label="Auto-scroll speed" title="Auto-scroll speed" onChange={e=>setSpeed(Number(e.target.value))}>
+        {[.5,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}
+      </select>
+    </div>}
     <div className="reader-actions">
       <button disabled={!index} onClick={()=>jump(index-1)} aria-label="Previous section" title={titles[index-1]}><ArrowUp size={15}/></button>
       <button disabled={index===last} onClick={()=>jump(index+1)} aria-label="Next section" title={titles[index+1]}><ArrowDown size={15}/></button>
     </div>
     <div className="reading-progress" role="progressbar" aria-label="Reading position" aria-valuemin="0" aria-valuemax="100"
       aria-valuenow={percent} aria-valuetext={titles[index]+' · '+percent+'%'}><i/></div>
+    <div className="reader-stops">
+      {titles.slice(1,-1).map((title,k)=>{
+        const i=k+1
+        const at=end>last?points[i]/end:i/last
+        const gap=end>last?Math.min(points[i]-points[i-1],points[i+1]-points[i])/end:1/last
+        return <div key={i} style={{'--at':at*100+'%','--gap':gap*100+'%'}}>
+          <button className="reader-stop" aria-label={'Jump to '+title} aria-current={index===i?'location':undefined}
+            data-reached={index>=i} onClick={()=>jump(i)}/>
+          <span aria-hidden="true">{title}</span>
+        </div>
+      })}
+    </div>
   </div>
 }

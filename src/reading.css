@@ -94,3 +94,66 @@
   .reader-actions button{width:34px}
   .reader-bar{gap:8px}
 }
+
+/* Each block shares a viewport-aligned falloff with the blocks beside it.
+   Focused terms, controls and the assessment stay readable. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  :root:not(.reduce) .lesson [data-reading-fade]:not(:focus-within){
+    mask-image:linear-gradient(to bottom,
+      black var(--reveal-edge),
+      #000e calc(var(--reveal-edge) + 4dvh),
+      #0009 calc(var(--reveal-edge) + 10dvh),
+      #0004 calc(var(--reveal-edge) + 16dvh),
+      #0002 calc(var(--reveal-edge) + 21dvh));
+  }
+  .lesson [data-reading-fade]:has(:is(button,a,input,select):hover){mask-image:none!important}
+}
+.reader-auto{
+  display:flex;align-items:center;background:#131619;border:1px solid #30353a;
+  border-radius:8px;flex:none;height:34px;
+}
+.reader-auto button{color:#d2d8de;gap:8px;padding-inline:10px;min-height:32px}
+.reader-auto button svg{color:var(--lime)}
+.reader-auto select{
+  font:500 12px var(--mono);background:#131619;color:#d2d8de;cursor:pointer;
+  height:24px;padding:0 3px;border:0;border-left:1px solid #30353a;border-radius:0 5px 5px 0;
+}
+.reader-auto[data-playing=true]{border-color:#8cb948;box-shadow:0 0 14px #bafb4615}
+.reader-auto[data-playing=true] button{color:var(--lime);background:#bafb4612}
+.reader-auto button span{min-width:67px;text-align:left}
+.reader-menu{z-index:3}
+.reader-stops{position:absolute;inset:auto 0 1.5px;height:0}
+.reader-bar .reader-stop{
+  position:absolute;left:var(--at);top:0;transform:translate(-50%,-50%);
+  width:min(24px,var(--gap));height:20px;min-height:0;justify-content:center;
+}
+.reader-bar .reader-stop:enabled:hover{background:none}
+.reader-stop:before{
+  content:'';display:block;flex:none;width:6px;height:6px;border-radius:50%;
+  background:#77808c;box-shadow:0 0 0 2px var(--bg);transition:transform .16s,background .16s;
+}
+.reader-stop[data-reached=true]:before{background:var(--lime);box-shadow:0 0 0 1px var(--bg)}
+.reader-stop:is(:hover,:focus-visible):before{background:white;transform:scale(1.5)}
+.reader-stop+span{
+  display:none;position:absolute;top:13px;left:clamp(0px,calc(var(--at) - 110px),100% - 220px);
+  pointer-events:none;padding:9px 12px;width:max-content;max-width:min(220px,100%);
+  background:#171c20;color:#e3e9ef;box-shadow:0 4px 20px #0007;border:1px solid #353c41;
+  border-radius:8px;font-size:12px;font-weight:600;
+}
+.reader-stop:is(:hover,:focus-visible)+span{display:block}
+@media(max-width:1110px){
+  .reader-auto button span{display:none}
+  .reader-auto button{padding-inline:9px}
+}
+@media(max-width:800px){
+  .reader-auto{height:38px}
+  .reader-auto button{min-height:36px}
+}
+@media(max-width:550px){
+  .reader-bar:has(.reader-auto){gap:6px}
+  .reader-bar:has(.reader-auto) .reader-trigger{gap:5px}
+  .reader-auto:not([data-playing=true]) select{display:none}
+  .reader-auto[data-playing=true] select{width:49px;padding:0;font-size:11px}
+  .reader-auto button{padding-inline:8px}
+  .reader-auto[data-playing=true]~.reader-actions{display:none}
+}

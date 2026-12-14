@@ -23,8 +23,12 @@ for(const image of ['stack.svg','art/server.webp','art/desktop.webp','art/profil
   js=js.replaceAll('./'+image,data(image))
 }
 assert(!css.includes('url(./assets/'),'Fonts must be embedded')
-const notices=['@fontsource-variable/plus-jakarta-sans','@fontsource/ibm-plex-mono','lucide-react','react','react-dom','scheduler']
-  .map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n')
+const licenses=['@fontsource-variable/plus-jakarta-sans','@fontsource/ibm-plex-mono','lucide-react','react','react-dom','scheduler']
+  .map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8'))
+// GSAP ships the notice in each plugin header instead of a separate LICENSE file.
+const gsapNotice=readFileSync('node_modules/gsap/ScrollToPlugin.js','utf8').match(/^\/\*![\s\S]*?\*\//)
+assert(gsapNotice,'Missing GSAP notice')
+const notices=[...licenses,'GSAP, CSSPlugin, Observer and ScrollToPlugin\n'+gsapNotice[0]].join('\n\n')
 writeFileSync('dist/THIRD-PARTY.txt',notices)
 // Finish editing the shell before inserting the bundle. Notepad templates
 // inside the JavaScript contain their own </body> and </html> strings.

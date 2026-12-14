@@ -83,16 +83,23 @@ try{
     await loc('.desk-bar a').click()
     await loc('.desk-confirm button:last-child').click()
     await loc('.play-launch').waitFor()
-    // Leave with the reader menu open to exercise its document listeners too.
+    // Navigate away with a live scroll tween and then an open menu.
+    await page.emulateMedia({reducedMotion:'no-preference'})
     for(const path of ['lesson/1/1','dive/1']){
       await page.evaluate(path=>location.hash='/'+path,path)
       const reader=loc('main[data-route="'+path+'"] .reader-bar')
-      await reader.getByRole('button',{name:'Next section'}).click()
+      if(path.startsWith('lesson')){
+        await reader.getByRole('button',{name:'Start auto-scroll'}).click()
+        await reader.getByRole('button',{name:'Pause auto-scroll'}).waitFor()
+        await page.waitForFunction(()=>window.scrollY>1)
+        continue
+      }
       await reader.locator('.reader-trigger').click()
       await reader.locator('.reader-menu').waitFor()
     }
     await page.evaluate(()=>location.hash='/bookmarks')
     await loc('main[data-route=bookmarks]').waitFor()
+    await page.emulateMedia({reducedMotion:'reduce'})
   }
   for(let i=0;i<6;i++)await cycle()
   const start=await sample()
