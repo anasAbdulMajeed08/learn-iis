@@ -103,7 +103,7 @@ function Tracking({position,reward,peek,checks}){
         reward.kind==='complete'?'All '+steps.length+' steps complete':last.title}</strong>
       <b>+{percent(position)-percent(reward.from)}%</b>
     </div>}
-    <small key={checks?.bits}>{position===steps.length?'Done':'Live'}</small>
+    <small>{position===steps.length?'Done':'Live'}</small>
   </div>
 }
 

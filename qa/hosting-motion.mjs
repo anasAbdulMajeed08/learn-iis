@@ -1,6 +1,9 @@
 import {strict as assert} from 'node:assert'
 import {mkdir} from 'node:fs/promises'
 import {chromium} from 'playwright'
+import {machineKey} from '../src/sandbox/machine.js'
+import {hostingSteps} from '../src/sandbox/hosting.js'
+import {storageKey} from '../src/model.js'
 
 const url=process.env.BASE||new URL('../IIS Mastery.html',import.meta.url).href
 const browser=await chromium.launch({channel:'chrome'})
@@ -17,6 +20,19 @@ async function exercise(reducedMotion){
   const percent=async()=>Number((await toolbar.innerText()).match(/(\d+)%/)?.[1])
   const ready=()=>page.locator('#sl-launch').waitFor({state:'hidden'})
   const step=id=>page.locator('.hosting-guide[data-step="'+id+'"]').waitFor()
+  async function ambient(running){
+    // Query the subtree to include the badge and station's animated pseudo-elements.
+    const active=await guide.evaluate(node=>{
+      const has=(selector,name)=>node.querySelector(selector).getAnimations({subtree:true})
+        .some(a=>a instanceof CSSAnimation&&a.animationName===name&&
+          a.effect.getTiming().iterations===Infinity&&a.playState==='running')
+      return {
+        pulse:has('.hg-feedback small','hg-live-pulse'),
+        breathe:has('.hg-mini button[aria-current="step"]','hg-breathe')
+      }
+    })
+    assert.deepEqual(active,{pulse:running,breathe:running},'Unexpected ambient motion with '+reducedMotion)
+  }
   async function feedback(kind,text){
     const item=page.locator('.hg-reward[data-kind="'+kind+'"]')
     await item.waitFor()
@@ -57,11 +73,50 @@ async function exercise(reducedMotion){
       assert.equal(await reward.evaluateAll(items=>items.flatMap(node=>node.getAnimations({subtree:true})).length),0)
     }
     await reward.waitFor({state:'detached',timeout:Math.max(1,deadline-Date.now())})
+    const animate=reducedMotion==='no-preference'
+    await ambient(animate)
     await page.reload()
     await ready()
     await step('services')
     assert.equal(await percent(),second)
     assert.equal(await reward.count(),0,'Reloading should not replay a past reward')
+    await ambient(animate)
+    await button('View path').click()
+    const map=page.locator('.hosting-map[open]')
+    await map.waitFor()
+    await ambient(false)
+    await map.getByRole('button',{name:'Close map',exact:true}).click()
+    await map.waitFor({state:'detached'})
+    await ambient(animate)
+    await guide.locator('.hg-collapse').click()
+    await ambient(animate)
+    assert.equal(await percent(),second,'Ambient motion must not earn progress')
+    await button('Pause guide').click()
+    await guide.waitFor({state:'detached'})
+    assert.equal(await page.evaluate(()=>document.getAnimations().some(a=>
+      ['hg-live-pulse','hg-breathe'].includes(a.animationName)&&a.playState==='running')),false)
+    if(animate){
+      await page.evaluate(({key,total})=>{
+        const machine=JSON.parse(localStorage.getItem(key))
+        machine.hosting={...machine.hosting,active:true,position:total}
+        localStorage.setItem(key,JSON.stringify(machine))
+      },{key:machineKey,total:hostingSteps.length})
+      await page.reload()
+      await ready()
+      await step('complete')
+      assert.equal(await guide.evaluate(node=>node.getAnimations({subtree:true})
+        .some(a=>a.effect.getTiming().iterations===Infinity)),false,'A finished path must settle')
+      await page.evaluate(({key,profile})=>{
+        const machine=JSON.parse(localStorage.getItem(key))
+        machine.hosting.position=0
+        localStorage.setItem(key,JSON.stringify(machine))
+        localStorage.setItem(profile,JSON.stringify({motion:false,done:[],saved:[]}))
+      },{key:machineKey,profile:storageKey})
+      await page.reload()
+      await ready()
+      await step('server')
+      await ambient(false)
+    }
     assert.deepEqual(errors,[])
     console.log('Hosting feedback, interaction, progress and cleanup passed with '+reducedMotion+' motion.')
   }finally{await page.close()}
