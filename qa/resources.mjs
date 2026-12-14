@@ -83,6 +83,14 @@ try{
     await loc('.desk-bar a').click()
     await loc('.desk-confirm button:last-child').click()
     await loc('.play-launch').waitFor()
+    // Leave with the reader menu open to exercise its document listeners too.
+    for(const path of ['lesson/1/1','dive/1']){
+      await page.evaluate(path=>location.hash='/'+path,path)
+      const reader=loc('main[data-route="'+path+'"] .reader-bar')
+      await reader.getByRole('button',{name:'Next section'}).click()
+      await reader.locator('.reader-trigger').click()
+      await reader.locator('.reader-menu').waitFor()
+    }
     await page.evaluate(()=>location.hash='/bookmarks')
     await loc('main[data-route=bookmarks]').waitFor()
   }

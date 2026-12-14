@@ -1,0 +1,96 @@
+/* Keep the tracker inside the reading column, including on the single-column layout. */
+.lesson{--reader-height:54px}
+.lesson .study-title{margin-bottom:12px;padding-bottom:0;border-bottom:0}
+.lesson>.study-title:focus,.lesson>section:focus{outline:none}
+.lesson>section,.lesson .questions,.lesson :where(button,a,input,select):not(.reader-bar *){scroll-margin-top:calc(var(--reader-height) + 18px)}
+.reader-bar{
+  --read-position:0%;
+  position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:16px;
+  height:var(--reader-height);margin-bottom:28px;
+  background:linear-gradient(to bottom,var(--bg) 4%,#090a0cf7 82%,#090a0cef);
+  backdrop-filter:blur(14px);color:#d4d9df;
+}
+.reader-bar button,.reader-actions,.reader-value{display:flex;align-items:center}
+.reader-bar button{border-radius:7px;font-size:13px;font-weight:600;min-height:34px}
+.reader-bar button:focus-visible{outline-offset:-2px}
+.reader-bar button:enabled:hover{background:#ffffff0a;color:white}
+.reader-trigger{min-width:0;gap:9px;text-align:left;padding:5px 8px;margin-left:-8px}
+.reader-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-trigger svg:first-child{color:var(--lime)}
+.reader-trigger svg:last-child{color:#a5adb7;transition:transform .2s}
+.reader-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.reader-value{margin-left:auto;font:500 13px var(--mono);color:var(--lime);gap:10px;white-space:nowrap}
+.reader-value span{color:#a4abb2;font-size:10px;text-transform:uppercase;letter-spacing:1.4px}
+.reader-actions{gap:4px;margin-right:-4px}
+.reader-actions button{width:34px;justify-content:center;border:1px solid #30353a;background:#131619}
+.reader-actions button:enabled:hover{color:var(--lime);border-color:#bafb4659}
+.reader-actions button svg{transition:transform .2s}
+.reader-actions button:first-child:enabled:hover svg{transform:translateY(-2px)}
+.reader-actions button:last-child:enabled:hover svg{transform:translateY(2px)}
+.reader-menu{
+  position:absolute;top:calc(100% + 9px);left:0;width:min(100%,358px);padding:6px;
+  background:#14181c;border:1px solid #343942;border-radius:13px;box-shadow:0 16px 58px #0009;
+  max-height:calc(50dvh - 40px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+}
+.reader-menu[data-place=above]{top:auto;bottom:calc(100% + 9px)}
+.reader-menu:not([hidden]){animation:reader-open .18s ease-out}
+.reader-menu button{padding:11px;gap:12px;text-align:left;width:100%;line-height:1.5}
+.reader-menu button span{font:500 11px var(--mono);color:#959da7}
+.reader-menu button[aria-current]{color:var(--lime);background:#bafb4612}
+.reader-menu button[aria-current] span{color:inherit}
+.reader-menu button[aria-current]:after{content:'';margin-left:auto;flex:none;width:6px;height:6px;background:currentColor;border-radius:50%;box-shadow:0 0 10px currentColor}
+.reading-progress{height:3px;position:absolute;bottom:0;left:0;right:0;background:#262b30;border-radius:9px;pointer-events:none}
+.reading-progress:before{
+  content:'';position:absolute;inset:-16px 0 -9px;
+  background:radial-gradient(ellipse 88px 16px at var(--read-position) 65%,#bafb4621,transparent);
+}
+.reading-progress i{
+  position:absolute;inset:0 auto 0 0;width:var(--read-position);border-radius:inherit;
+  background:linear-gradient(90deg,#699e38,var(--lime));box-shadow:0 0 10px #a4fe481c;
+}
+.reading-progress i:before,.reading-progress i:after{
+  content:'';position:absolute;right:-4px;top:calc(50% - 4px);width:8px;height:8px;
+  border-radius:50%;background:var(--lime);box-shadow:0 0 9px #bafb46a1;
+}
+.reading-progress i:after{opacity:0}
+.lesson>section>h2,.lesson>.challenge>.eyebrow{position:relative}
+.lesson>section>h2:before,.lesson>.challenge>.eyebrow:before{
+  content:'';position:absolute;left:-16px;top:4px;height:22px;width:3px;border-radius:3px;
+  background:var(--lime);box-shadow:0 0 10px #bafb4661;opacity:0;transform:scaleY(.3);
+}
+.lesson>.challenge>.eyebrow:before{height:14px;top:0;left:-11px}
+.lesson>section[data-reading-current=true]>:is(h2,.eyebrow):before{opacity:1;transform:scaleY(1)}
+@media(prefers-reduced-motion:no-preference){
+  :root:not(.reduce) .lesson>section>:is(h2,.eyebrow):before{transition:opacity .24s,transform .35s ease-out}
+  :root:not(.reduce) .reader-bar[data-end=false] .reading-progress i:after{
+    animation:reader-breathe 3.8s ease-in-out infinite;
+  }
+  .modal-open .reader-bar .reading-progress i:after{animation-play-state:paused!important}
+  .reader-trigger span{animation:reader-in .24s ease-out}
+  .syllabus .steps .current:not(.completed)>svg:first-child{animation:reader-beacon 3.8s ease-in-out infinite}
+  .modal-open .syllabus .steps .current:not(.completed)>svg:first-child{animation-play-state:paused}
+}
+@keyframes reader-breathe{
+  0%,100%{opacity:.09;transform:scale(1.4)}
+  50%{opacity:.26;transform:scale(2.25)}
+}
+@keyframes reader-beacon{
+  0%,100%{opacity:.8;filter:drop-shadow(0 0 0 transparent)}
+  50%{opacity:1;filter:drop-shadow(0 0 4px #bafb4688)}
+}
+@keyframes reader-open{from{transform:translateY(3px);opacity:.94}}
+@keyframes reader-in{from{opacity:.55;transform:translateY(3px)}}
+@media(max-width:800px){
+  .lesson{--reader-height:50px}
+  .reader-bar{margin-bottom:21px;gap:10px}
+  .reader-actions button{width:38px;min-height:38px}
+  .reader-trigger{min-height:38px;gap:6px}
+  .lesson>section>h2:before{left:-11px}
+}
+@media(max-width:600px){
+  .reader-trigger{padding-right:0}
+  .reader-value span{display:none}
+  .reader-actions{gap:3px}
+  .reader-actions button{width:34px}
+  .reader-bar{gap:8px}
+}

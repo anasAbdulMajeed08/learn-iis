@@ -1,0 +1,153 @@
+import {strict as assert} from 'node:assert'
+import {mkdir} from 'node:fs/promises'
+import {chromium} from 'playwright'
+import {modules,storageKey} from '../src/model.js'
+
+const url=process.env.BASE||new URL('../IIS Mastery.html',import.meta.url).href
+const browser=await chromium.launch({channel:'chrome'})
+const page=await browser.newPage({viewport:{width:1366,height:840},reducedMotion:'reduce'})
+page.setDefaultTimeout(5000)
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+const loc=s=>page.locator(s)
+const bar=loc('article.lesson .reader-bar')
+const meter=loc('.reading-progress[role=progressbar][aria-label="Reading position"]')
+const menu=loc('.reader-menu')
+const current=loc('article.lesson > section[data-reading-current=true]')
+const shot=name=>page.screenshot({path:'qa/screens/reading-'+name+'.png'})
+const button=(container,name)=>container.getByRole('button',{name,exact:true})
+const jumpMenu=()=>button(bar,'Jump to section').click()
+const position=value=>meter.and(loc('[aria-valuenow="'+value+'"]')).waitFor()
+async function route(path){
+  await page.evaluate(path=>{location.hash='/'+path},path)
+  await loc('main[data-route="'+path+'"] .reader-bar').waitFor()
+  await position(0)
+}
+async function jump(title){
+  await jumpMenu()
+  await button(menu,title).click()
+  await menu.waitFor({state:'hidden'})
+}
+async function middle(){
+  await page.waitForFunction(()=>{
+    const value=Number(document.querySelector('.reading-progress')?.getAttribute('aria-valuenow'))
+    return value>0&&value<100
+  })
+  assert.ok(await bar.evaluate(node=>{
+    const r=node.getBoundingClientRect()
+    return r.top>=-1&&r.bottom<=innerHeight&&r.left>=-1&&r.right<=innerWidth+1
+  }),'Reading controls should stay visible while scrolling')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Page overflows')
+}
+async function unearned(){
+  assert.equal((await loc('.xp').textContent()).trim(),'0 XP')
+  const data=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),storageKey)
+  assert.deepEqual(data.done,[])
+  assert.deepEqual(data.guideDone,[])
+}
+try{
+  await mkdir('qa/screens',{recursive:true})
+  if(url.startsWith('file:'))await page.context().setOffline(true)
+  const [first,next]=modules[0].lessons
+  await page.goto(url+'#/'+first.path)
+  await loc('#sl-launch').waitFor({state:'hidden'})
+  await position(0)
+  const motion=()=>bar.evaluate(node=>node.getAnimations({subtree:true}).some(a=>a.animationName==='reader-breathe'))
+  assert.equal(await motion(),false)
+  await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await meter.getAttribute('aria-valuemin'),'0')
+  assert.equal(await meter.getAttribute('aria-valuemax'),'100')
+  await page.evaluate(()=>window.scrollTo(0,innerHeight))
+  await middle()
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await position(0)
+  await jump(first.sections[1].title)
+  await current.getByRole('heading',{name:first.sections[1].title,exact:true}).waitFor()
+  await middle()
+  await shot('lesson')
+  await page.setViewportSize({width:1200,height:740})
+  await middle()
+  await jump('Worked example')
+  await current.getByRole('heading',{name:'Worked example',exact:true}).waitFor()
+  await jump('Knowledge check')
+  await position(100)
+  await unearned()
+  await jump('Overview')
+  await position(0)
+  await page.setViewportSize({width:390,height:844})
+  await jump(first.sections[0].title)
+  await current.getByRole('heading',{name:first.sections[0].title,exact:true}).waitFor()
+  await middle()
+  await shot('mobile')
+  await jump('Knowledge check')
+  await position(100)
+  await route(next.path)
+  await jump(next.sections[1].title)
+  await current.getByRole('heading',{name:next.sections[1].title,exact:true}).waitFor()
+  await route('dive/1')
+  await jump(modules[0].extra.sections[0].title)
+  await middle()
+  await jump('Test your understanding')
+  await position(100)
+  await loc('.challenge[data-reading-current=true]').waitFor()
+  await unearned()
+
+  // Every section should be reachable even if several share the last screen.
+  for(const height of [1080,1800]){
+    await page.setViewportSize({width:1540,height})
+    await jump('Overview')
+    await position(0)
+    for(const section of modules[0].extra.sections){
+      await button(bar,'Next section').click()
+      await current.getByRole('heading',{name:section.title,exact:true}).waitFor()
+    }
+    await button(bar,'Next section').click()
+    await position(100)
+    await button(bar,'Previous section').click()
+    await current.getByRole('heading',{name:modules[0].extra.sections.at(-1).title,exact:true}).waitFor()
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await route(first.path)
+  await page.evaluate(k=>{
+    const saved=JSON.parse(localStorage.getItem(k))
+    localStorage.setItem(k,JSON.stringify({...saved,guided:true}))
+  },storageKey)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.reload()
+  await loc('#sl-launch').waitFor({state:'hidden'})
+  await loc('.lesson-bridge button[aria-expanded=true]').waitFor()
+  await position(0)
+  assert.equal(await motion(),true)
+  await page.evaluate(async()=>{
+    await document.fonts.ready
+    await Promise.all(document.getAnimations().filter(a=>a.animationName==='pop').map(a=>a.finished))
+  })
+  await shot('start')
+  await button(bar,'Next section').click()
+  await current.getByRole('heading',{name:first.sections[0].title,exact:true}).waitFor()
+  await page.waitForFunction(()=>document.querySelector('.lesson>section').getBoundingClientRect().top<74)
+  await middle()
+  await jumpMenu()
+  await menu.waitFor()
+  await menu.locator('button[aria-current=location]').focus()
+  await menu.evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)))
+  await shot('sections')
+  await page.keyboard.press('Escape')
+  await menu.waitFor({state:'hidden'})
+  assert.ok(await button(bar,'Jump to section').evaluate(n=>document.activeElement===n))
+  await button(bar,'Previous section').click()
+  await position(0)
+  await button(page,'Learner profile').click()
+  await page.getByLabel('Interface animations').uncheck()
+  await page.keyboard.press('Escape')
+  await loc('html.reduce').waitFor()
+  assert.equal(await motion(),false)
+  await unearned()
+  assert.deepEqual(errors,[])
+  console.log('Passed reading position, sticky controls, section jumps, mobile layout, tall screens, keyboard navigation, motion preferences, route reset and XP isolation')
+}catch(error){
+  console.error(page.url(),errors)
+  await shot('failure')
+  throw error
+}finally{await browser.close()}

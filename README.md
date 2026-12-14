@@ -12,6 +12,12 @@ StackLab shows the requested workspace while the app starts. The four marks indi
 
 The loader follows the operating system’s reduced motion preference and **Learner profile → Interface animations**. If a file fails to load, use **Reload**. If a download stalls, the recovery controls appear after 12 seconds.
 
+## Reading a lesson
+
+The bar below the introduction follows you through lessons and deep dives. Select the section title to jump to a heading, or use the arrows to move one section at a time. **Escape** closes the menu. The percentage follows your scroll position in either direction and reaches 100% at the knowledge check. Reopening a page starts at the overview. Course credit and XP still depend on passing the activities.
+
+To keep the tracker still while it updates, turn off **Learner profile → Interface animations** or use your device’s reduced motion setting.
+
 ## Windows Playground
 
 Open **Launch desktop** on the home page or visit `#/sandbox`. WEB01 starts with IIS installed, a running default site and a writable virtual C: drive. You can practice without a Windows license, VM, VPS or network connection. Use **Practice tasks** to display or hide the seven objectives. On larger displays, pin the card to keep instructions beside your apps.
@@ -156,6 +162,7 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm run dev` | Serve the development app |
 | `npm run build` | Produce the static site in `dist/` and rebuild `IIS Mastery.html` |
 | `npm run verify` | Build both editions, run the automated tests and check the loading screen in local Chrome |
+| `npm run test:reading` | Check scrolling, jumps, keyboard controls, motion settings, mobile and tall screens, and isolation from course credit |
 | `npm run test:launch` | Check startup and error recovery against the current web and offline builds |
 | `npm test` | Validate course data, lab solutions and progress rules |
 | `QA_CAPSTONE_URL=offline npm test` | Include all five migration cases in Chrome against the rebuilt standalone file |
