@@ -1,5 +1,18 @@
 # IIS Mastery release notes
 
+## 1.3.0 · 2026-12-14
+
+### Added
+
+- Windows Playground now includes a six-stage **Guided path** beside **Practice tasks**. Use its mini-map to preview any stage, then return to **You are here** and continue working.
+- The guide checks 21 actions on WEB01 and three production decisions. It highlights relevant controls and offers help when the site, pool, certificate or response differs from the expected result.
+- The toolbar, current step and stage overview show live progress. A collapsed guide stays visible on small screens. Progress resumes on reload and remains independent of the main course.
+- Regression checks cover choosing an unused project, previewing other stages, pause and resume, mobile interaction, publishing, HTTPS, monitoring, recovery and review answers.
+
+### Compatibility
+
+Existing playground saves can start the guide without replacing their files. Resetting the playground clears its hosting path. The exercise runs a static site on the simulator. Deployment to a real Windows server remains outside the lab.
+
 ## 1.2.1 · 2026-12-14
 
 ### Fixed
