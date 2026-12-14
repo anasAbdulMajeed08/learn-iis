@@ -112,6 +112,7 @@ export default function Sandbox({leave}){
   const [panel,show]=useState('')
   const [pin,setPin]=useState(false)
   const [map,setMap]=useState(null)
+  const [checks,reportChecks]=useState(null)
   const [expanded,setExpanded]=useState(null)
   const [full,expand]=useState(false)
   const [size,measure]=useState({width:0,height:0})
@@ -172,7 +173,7 @@ export default function Sandbox({leave}){
   }
   const {handlers,fileDrag,dragName}=useFileDrop({entries:machine.entries,launch,notify})
   const signal=event=>{if(guiding)save(m=>advanceHosting(m,event))}
-  const api={...machine,commit,notify,launch,close,dirty,setDirty,fileDrag,dragName,signal,guide}
+  const api={...machine,commit,notify,launch,close,dirty,setDirty,fileDrag,dragName,signal,guide,active,reportChecks}
   useEffect(()=>{
     if(guiding&&active==='server')signal({type:'server'})
   },[active,guiding])
@@ -291,7 +292,7 @@ export default function Sandbox({leave}){
       {message&&<div className="desk-toast" role="status">{message}<button aria-label="Dismiss" onClick={()=>say('')}><X size={16}/></button></div>}
     </div>
     {practiceVisible&&<Practice api={api} dismiss={togglePractice} canPin={canPin} pinned={pinnedTasks} togglePin={()=>setPin(!pin)}/>}
-    {guiding&&<HostingGuide api={api} active={active} view={viewPath} pause={pauseGuide}
+    {guiding&&<HostingGuide api={api} active={active} checks={checks&&checks.id===step?.id?checks:null} view={viewPath} pause={pauseGuide}
       expanded={guideOpen} expand={()=>setExpanded(!guideOpen)}
       launch={(...args)=>{if(!wide)setExpanded(false);launch(...args)}}/>}
     {map&&<HostingMap api={api} initial={map.stage} close={()=>setMap(null)} resume={resumeGuide}/>}

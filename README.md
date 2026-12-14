@@ -20,7 +20,9 @@ Open **Launch desktop** on the home page or visit `#/sandbox`. WEB01 starts with
 
 Choose **Guided path → Start guide** beside Practice tasks. The 24 steps take you from Server Manager and PowerShell to publishing a static site, securing HTTPS, checking logs, recovering from an outage and reviewing a production launch. The example uses Orbit. When the name is taken, follow the alternate name and address in the guide.
 
-**You are here** marks your current stage. Choose any mini-map icon to preview its steps, then **Back to my step** to find your current task. Use **Resume guide** to return to the desktop. The percentage advances when the simulator verifies an action or a review answer. You can collapse the guide and keep working. On small screens, tap the current step to expand it again.
+**You are here** marks your current stage. Hover over a mini-map icon or focus it with the keyboard to see how many steps you’ve completed there. Choose an icon to preview the stage, then **Back to my step** to find your current task. Use **Resume guide** to return to the desktop. The percentage advances when the simulator verifies an action or a review answer. You can collapse the guide and keep working. On small screens, tap the current step to expand it again.
+
+The **Live** row follows the active window. Type a PowerShell command or folder name to see which character comes next. The guide checks file selections, page content, addresses and IIS fields as you work. Field checks are temporary. When you complete a step, the mini-map lights up and the toolbar shows the new percentage. Turn on reduced motion to keep the same feedback without animation.
 
 **Pause guide** or switching to **Practice tasks** pauses tracking. The saved position belongs to WEB01, separate from the main course path. A playground reset also clears this guide. Confirming a step records that you completed it, even if you later edit the site. The last three questions cover real deployment decisions. A completed lab does not provision a production server.
 
@@ -158,7 +160,7 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm run guide` | Exercise the desktop, PowerShell, guided transitions, request inspections, predictions, saved progress and responsive layouts in Chrome |
 | `npm run setup` | Walk through all 46 setup screens and test checkpoints, binding changes, browser results, Manager handoff, reset and progress import |
 | `npm run setup -- --mobile` | Repeat setup at phone width with hints and a five-digit port |
-| `npm run test:hosting` | Walk the hosting path in Chrome, including the mini-map, resume, progress and phone controls |
+| `npm run test:hosting` | Walk the hosting path in Chrome, including the mini-map, live field checks, motion preferences, rapid progress, resume and phone controls |
 | `npm run sandbox` | Test the guided hosting path, file drops, local previews, site publishing, HTTPS, file edits, error recovery, window management, progress isolation and phone layouts in Chrome |
 | `npm run resources` | Collect garbage in Chrome and compare retained DOM, listeners, scheduled tasks and heap across 20 route cycles after warm-up |
 | `npm run resources -- --extended` | Track browser resource counts every 20 cycles up to 80 |

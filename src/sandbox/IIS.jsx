@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
+import {useGuideChecks,bindingChecks} from './useGuideChecks.js'
 import {ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, FolderOpen, Globe2, LayoutGrid,
   Network, Play, Plus, RefreshCw, Search, Settings2, Square, SquarePen, Trash2, X} from 'lucide-react'
 import {address, blankBinding, catalog, certs, config, loopback, newPool, newSite, pools, replaceByName,
@@ -91,6 +92,7 @@ function Dialog({dialog, ctx, close}){
   const [b, setBinding] = useState(binding || emptyBinding)
   const [values, setValues] = useState(()=>key && index!=null ? [cfg[key][index]].flat() : [])
   const displayName = name.trim()
+  useGuideChecks(api,'iis',bindingChecks(api,dialog,site,{name:displayName,path,poolName,start,binding:b}))
   const existingPool = w.pools.find(item=>compare(item.name, displayName))
   const confirm = kind.startsWith('remove')
   const siteDialog=kind==='addSite'||kind==='site'
@@ -528,7 +530,7 @@ export function IIS({api,intent}){
   }
   // A launch from another app can select a site even when the manager is already open.
   useEffect(()=>{
-    if(intent?.value)go('site',intent.value)
+    if(intent?.value&&!(dialog&&site&&compare(site.name,intent.value)))go('site',intent.value)
   },[intent?.seq,intent?.value])
   const feature=page=>go(scope,name,page)
   const show=(kind,title,props={})=>setDialog({kind,title,...props})

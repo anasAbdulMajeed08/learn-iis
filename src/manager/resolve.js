@@ -10,6 +10,10 @@ const isIP=host=>host.startsWith('[')||/^\d+\.\d+\.\d+\.\d+$/.test(host)
 const named=(b,host)=>b.host.toLowerCase()===host
 const format=b=>b.type+' '+b.ip+':'+b.port+':'+b.host
 
+const allBindings=w=>w.sites.flatMap(site=>site.bindings.map(binding=>({site,binding})))
+// Preview the same local URL the simulator would request, without running it.
+export const previewAddress=(world,input)=>parse(input,allBindings(world))
+
 function parse(input,all,base){
   const raw=String(input??'').trim()
   if(!raw||raw.includes('\\')||/[\u0000-\u001f]/.test(raw))return
@@ -65,7 +69,7 @@ function diagnosis(r,site){
 // All timings are illustrative milliseconds. A request runs against a snapshot
 // and returns the change to apply on completion, so replay is side-effect free.
 export function resolveRequest(w,input,options={}){
-  const all=w.sites.flatMap(site=>site.bindings.map(binding=>({site,binding})))
+  const all=allBindings(w)
   const url=parse(input,all,options.base)
   const protocol=url?.protocol.slice(0,-1)||''
   const port=url?(url.port||(protocol==='https'?'443':'80')):''

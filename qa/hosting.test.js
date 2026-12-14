@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blankBinding,newSite,newPool,replaceByName} from '../src/manager/engine.js'
 import {mkdir,writeFile} from '../src/sandbox/disk.js'
-import {advanceHosting,hostingContext,hostingSteps,startHosting} from '../src/sandbox/hosting.js'
+import {addressChecks,advanceHosting,hostingContext,hostingSteps,startHosting} from '../src/sandbox/hosting.js'
 import {decodeMachine,newMachine,updateMachine} from '../src/sandbox/machine.js'
 import {reviews} from '../src/sandbox/releaseReview.js'
 import {visit} from '../src/sandbox/serve.js'
@@ -82,6 +82,8 @@ test('Orbit needs saved content, the matching local preview, a binding and its o
   assert.equal(current(m),'tls')
 
   const reviseSite=changes=>patchWorld(m,{sites:replaceByName(m.world.sites,'Orbit',changes)})
+  m=reviseSite({bindings:[binding,{...secure,sni:false}]})
+  assert.equal(current(m),'tls')
   m=reviseSite({bindings:[binding,secure]})
   assert.equal(current(m),'https')
   assert.equal(current(request(m,http)),'https')
@@ -131,4 +133,19 @@ test('Knowledge checks stay on incorrect answers, reject repeated answers and pe
     assert.equal(m.hosting.position,next)
   }
   assert.equal(reload(m).hosting.position,hostingSteps.length)
+})
+
+test('Checking an Edge draft accepts the same Orbit URLs as a request without visiting them',()=>{
+  const {world}=newMachine()
+  world.sites.push({...newSite('Orbit',root,binding),bindings:[binding,secure]})
+  const before=structuredClone(world)
+  const check=(id,draft)=>addressChecks({world,guide:{id,http:http.slice(0,-1),https:https.slice(0,-1)}},draft)
+  assert.deepEqual(check('localhost','localhost:80/'),[true])
+  assert.deepEqual(check('reject','Orbit.test:8082/index.html'),[true])
+  assert.deepEqual(check('https','https://orbit.test:443/'),[true])
+  assert.deepEqual(check('evidence','orbit.test:443'),[true])
+  assert.deepEqual(check('recovery',https+'missing.html'),[false])
+  assert.deepEqual(check('http','https://orbit.test:8082'),[false])
+  assert.equal(check('inspect',http),null)
+  assert.deepEqual(world,before)
 })

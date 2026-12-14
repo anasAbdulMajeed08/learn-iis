@@ -1,4 +1,5 @@
 import {config} from '../manager/engine.js'
+import {previewAddress} from '../manager/resolve.js'
 import {findEntry, isFolder, sitesPath} from './disk.js'
 import {reviews} from './releaseReview.js'
 
@@ -48,11 +49,21 @@ export function hostingContext(machine){
   return {...spec,site,pool,settings,folder,page,saved,ownsPool,bound,tlsBinding,secure,logging}
 }
 
+const matchesURL=(root,value)=>[root,root+'/',root+'/index.html'].some(url=>same(url,value))
+export function addressChecks({world,guide},input){
+  if(!guide||!input.trim())return null
+  const scheme=['http','reject'].includes(guide.id)?'http':
+    ['https','evidence','outage','recovery'].includes(guide.id)?'https':null
+  if(!scheme&&guide.id!=='localhost')return null
+  const url=previewAddress(world,input)
+  return [scheme?matchesURL(guide[scheme],url?.href):url?.origin==='http://localhost'&&url.pathname==='/'&&!url.search]
+}
+
 function tested(ctx,r,scheme,status='200 OK'){
   if(!r||!ctx.bound||!same(r.site,ctx.name)||!same(r.root,ctx.root)||r.status!==status)return false
   if(scheme==='https'&&!ctx.secure)return false
   if(status==='200 OK'&&(!ctx.saved||!same(r.file,'index.html')))return false
-  return [ctx[scheme],ctx[scheme]+'/',ctx[scheme]+'/index.html'].some(url=>same(url,r.url))
+  return matchesURL(ctx[scheme],r.url)
 }
 
 // State predicates may be satisfied ahead of schedule. Evidence from a request,
@@ -68,7 +79,7 @@ export const hostingSteps=[
   {id:'site',stage:2,title:'Add your website',app:'iis',ready:c=>c.saved&&c.bound},
   {id:'http',stage:2,title:'Send an HTTP request',app:'edge',event:(c,e)=>e.type==='request'&&tested(c,e.result,'http')},
   {id:'inspect',stage:2,title:'Trace the response',app:'edge',event:(c,e)=>e.type==='inspect'&&tested(c,e.result,'http')},
-  {id:'tls',stage:3,title:'Add an HTTPS binding',app:'iis',ready:c=>c.bound&&c.secure},
+  {id:'tls',stage:3,title:'Add an HTTPS binding',app:'iis',ready:c=>c.bound&&c.secure&&c.tlsBinding.sni},
   {id:'https',stage:3,title:'Verify the certificate',app:'edge',event:(c,e)=>e.type==='request'&&tested(c,e.result,'https')},
   {id:'ssl',stage:3,title:'Require a secure connection',app:'iis',ready:c=>c.secure&&c.settings.ssl},
   {id:'reject',stage:3,title:'Test the HTTP restriction',app:'edge',event:(c,e)=>e.type==='request'&&c.settings.ssl&&tested(c,e.result,'http','403.4 SSL required')},

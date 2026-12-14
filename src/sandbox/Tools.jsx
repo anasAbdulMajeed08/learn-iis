@@ -1,4 +1,5 @@
 import {useState,useRef,useEffect} from 'react'
+import {useGuideChecks,typingChecks} from './useGuideChecks.js'
 import {Check,Settings,Power,RotateCw,ArrowUpRight,HelpCircle} from 'lucide-react'
 import {runCommand} from './commands.js'
 import {serviceChange} from './machine.js'
@@ -9,6 +10,8 @@ export function PowerShell({api}){
   const [rows,set]=useState([])
   const [input,type]=useState('')
   const [index,select]=useState(0)
+  const target=api.guide?.id==='services'?'Get-Service':api.guide?.id==='sites'?'Get-Website':''
+  useGuideChecks(api,'powershell',typingChecks(input.trim(),target,'Press Enter to run'))
   const prompt='PS '+cwd+'> '
   const box=useRef(null),field=useRef(null)
   useEffect(()=>{

@@ -1,4 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
+import {useGuideChecks,typingChecks} from './useGuideChecks.js'
 import {
   ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUp, ArrowUpZA, CaseSensitive,
   ClipboardPaste, Copy, Ellipsis, FileCode2, FilePlus2, FileText, Folder,
@@ -71,6 +72,16 @@ function DiskDialog({title, error, close, children}) {
       {children}
     </div>
   </div>
+}
+
+function EntryName({api, cwd, kind, initialName}) {
+  const [value, setValue] = useState(initialName)
+  const folder = kind === 'New folder'
+  const guide = api.guide
+  const check = guide?.id === 'folder' && folder && cwd.toLowerCase() === sitesPath.toLowerCase()
+  useGuideChecks(api, 'explorer', check && typingChecks(value,guide.name,'Click Create to add the folder'))
+  return <input name="name" value={value} onChange={e => setValue(e.target.value)}
+    required maxLength={255} placeholder={folder ? 'MySite' : 'index.html'}/>
 }
 
 function DialogActions({label, close, danger}) {
@@ -261,6 +272,11 @@ export function Explorer({api, intent}) {
   const creating = kind === 'New folder' || kind === 'New file'
   const {guide} = api
   const atRoot = guide && cwd.toLowerCase()===guide.root.toLowerCase()
+  const selecting = guide?.id === 'preview' && active && !inBin && atRoot
+  const previewReady = selecting && active.path.toLowerCase() === guide.file.toLowerCase()
+  useGuideChecks(api, 'explorer', selecting && {
+    fields:[previewReady], tip:'Choose Preview in Edge', issue:previewReady ? '' : 'Select index.html'
+  })
   const initialName = kind === 'Rename' ? basename(item.path) :
     kind === 'New file' && !findEntry(entries, cwd + '\\index.html') ? 'index.html' : ''
 
@@ -365,7 +381,7 @@ export function Explorer({api, intent}) {
         {creating || kind === 'Rename' ? <>
           <p>{cwd}</p>
           <label>{kind === 'New folder' ? 'Folder name' : kind === 'New file' ? 'File name' : 'New name'}
-            <input name="name" defaultValue={initialName} required maxLength={255} placeholder={kind === 'New folder' ? 'MySite' : 'index.html'}/>
+            <EntryName key={kind} api={api} cwd={cwd} kind={kind} initialName={initialName}/>
           </label>
           {kind === 'New file' && <label className="vf-check"><input name="starter" type="checkbox"/>Start with an HTML page</label>}
           <DialogActions close={close} label={creating ? 'Create' : 'Rename'}/>
@@ -392,6 +408,11 @@ export function Editor({api, intent}) {
   const area = useRef(null)
   const dirty = text !== (file?.text || '')
   const filename = file?.path || 'Untitled'
+  const checkingPage=api.guide?.id==='file' && filename.toLowerCase()===api.guide.file.toLowerCase()
+  const hasContent = checkingPage && dirty && !!text.trim()
+  useGuideChecks(api, 'editor', checkingPage && dirty && {
+    fields:[hasContent], tip:'Page ready · Save in Notepad', issue:hasContent ? '' : 'Add content to your page'
+  })
   const current = file && findEntry(entries, file.path)
   const conflict = file && current?.text !== file.text
   const url = publishedURL(api, current)

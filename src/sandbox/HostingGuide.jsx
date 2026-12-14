@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {
-  ArrowRight,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronUp,Copy,ExternalLink,
+  Activity,ArrowRight,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronUp,Copy,ExternalLink,
   LocateFixed,Map,MapPin,Monitor,Network,Pause,Route,Server,ShieldCheck,SquareTerminal,Trophy,X
 } from 'lucide-react'
 import {Monument} from '../guide/Guide'
@@ -25,8 +25,8 @@ export function HostingButton({hosting,onClick,showing}){
   const value=percent(hosting?.position??0)
   return <button type="button" className="hosting-toggle" data-toggle aria-label="Guided path"
     aria-haspopup="dialog" aria-expanded={showing} data-active={!!hosting?.active}
-    title={'Guided path · '+value+'% complete'} onClick={onClick}>
-    <Route size={16}/><span>Guided path</span><b>{value}%</b>
+    style={{'--portion':value/100}} title={'Guided path · '+value+'% complete'} onClick={onClick}>
+    <Route size={16}/><span>Guided path</span><b key={value}>{value}%</b>
   </button>
 }
 
@@ -39,8 +39,9 @@ function Progress({position}){
   </div>
 }
 
-function Stations({position,selected,pick,mini=false}){
+function Stations({position,selected,pick,preview,reward}){
   const here=currentStage(position)
+  const mini=!!preview
   return <div className={mini?'hg-mini':'hg-stations'} role="group" aria-label={mini?'Hosting mini-map':'Hosting stages'}>
     {stages.map(({title,color},i)=>{
       const n=doneInStage(position,i)
@@ -48,10 +49,17 @@ function Stations({position,selected,pick,mini=false}){
       const done=n===count
       const Icon=done?Check:icons[i]
       const current=here===i&&position<steps.length
-      return <button key={title} onClick={()=>pick(i)} style={{'--stage':color}} data-done={done}
-        aria-label={title+' · '+n+' of '+count+' steps'} title={title+' · '+n+'/'+count}
+      const marked=reward&&i===currentStage(reward.from)
+      return <button key={title} onClick={()=>{preview?.(null);pick(i)}} style={{'--stage':color,'--portion':n/count}} data-done={done}
+        onPointerEnter={e=>{if(e.pointerType==='mouse')preview?.(i)}} onPointerLeave={()=>preview?.(null)}
+        onFocus={e=>{if(e.target.matches(':focus-visible'))preview?.(i)}} onBlur={()=>preview?.(null)}
+        aria-label={title+' · '+n+' of '+count+' steps'} title={mini?undefined:title+' · '+n+'/'+count}
         aria-current={current?'step':undefined} aria-pressed={mini?undefined:selected===i}>
-        {mini?<span><Icon size={16}/></span>:<>
+        {mini?<><span><Icon size={16}/>
+          {marked&&<i key={position} className="hg-ping"/>}
+        </span>{i<stages.length-1&&<i className="hg-link" aria-hidden="true">
+          {marked&&<i key={position} className="hg-spark"/>}
+        </i>}</>:<>
           {current&&<span className="hg-here"><MapPin size={11}/>You are here</span>}
           <Monument stage={{id:i}} done={done}/>
           <strong>{title}</strong><small>{done?'Complete':n+' / '+count}</small>
@@ -61,7 +69,45 @@ function Stations({position,selected,pick,mini=false}){
   </div>
 }
 
-function Values({values,notify}){
+// A new position replaces the previous cue. Never replay on resume or reload.
+function useReward(position){
+  const previous=useRef(position)
+  const [reward,setReward]=useState(null)
+  useLayoutEffect(()=>{
+    const from=previous.current
+    previous.current=position
+    if(position<=from){setReward(null);return}
+    const kind=position===steps.length?'complete':currentStage(from)===currentStage(position)?'step':'stage'
+    setReward({from,kind})
+    const timer=setTimeout(()=>setReward(null),kind==='step'?1900:2500)
+    return ()=>clearTimeout(timer)
+  },[position])
+  return reward
+}
+
+function Tracking({position,reward,peek,checks}){
+  const last=steps[position-1]
+  const preview=peek!=null&&inStage(peek)
+  const text=preview?stages[peek].title+' · '+doneInStage(position,peek)+' of '+preview.length+' steps':
+    checks?.message||(last?'Verified · '+last.title:'Tracking your first step')
+  const awarding=reward&&!preview&&!checks
+  return <div className="hg-feedback" data-ready={!!checks?.ready&&!preview} data-peek={!!preview}>
+    <span hidden={!!awarding} className="hg-reading" style={preview?{'--tone':stages[peek].color}:undefined}>
+      {preview?<Map size={14}/>:checks?.ready||!checks&&last?<CheckCircle2 size={14}/>:<Activity size={14}/>}
+      <span>{text}</span>
+    </span>
+    {reward&&<div hidden={!awarding} className="hg-reward" key={position} data-kind={reward.kind} aria-hidden="true"
+      style={{'--accent':stages[currentStage(reward.from)].color}}>
+      {reward.kind==='step'?<Check size={15}/>:<Trophy size={15}/>}
+      <strong>{reward.kind==='stage'?stages[currentStage(reward.from)].title+' complete':
+        reward.kind==='complete'?'All '+steps.length+' steps complete':last.title}</strong>
+      <b>+{percent(position)-percent(reward.from)}%</b>
+    </div>}
+    <small key={checks?.bits}>{position===steps.length?'Done':'Live'}</small>
+  </div>
+}
+
+function Values({values,notify,checks}){
   if(!values?.length)return null
   async function copy(value,element){
     try{
@@ -76,8 +122,12 @@ function Values({values,notify}){
       notify('Text selected. Press Ctrl+C or ⌘C to copy.')
     }
   }
-  return <div className="hg-values">{values.map(([label,value])=>
-    <div key={label}><span>{label}</span><code>{value}</code>
+  return <div className="hg-values">{values.map(([label,value],i)=>
+    <div key={label} data-match={checks?checks.bits[i]==='1':undefined}>
+      {checks&&<i aria-label={checks.bits[i]==='1'?'Matches':'Pending'}>{checks.bits[i]==='1'&&<Check size={11}/>}</i>}
+      <span>{label}</span><code>{checks?.prefix!=null
+        ? <><mark>{value.slice(0,checks.prefix)}</mark><em>{value[checks.prefix]}</em>{value.slice(checks.prefix+1)}</>
+        : value}</code>
       <button aria-label={'Copy '+label} title={'Copy '+label} onClick={e=>copy(value,e.currentTarget.previousElementSibling)}><Copy size={14}/></button>
     </div>
   )}</div>
@@ -117,7 +167,7 @@ function Finish({api,pause}){
   </div>
 }
 
-function StepBody({api,step,position,launch,active}){
+function StepBody({api,step,position,launch,active,checks}){
   const task=step.review?null:hostingTask(api,step)
   const problem=task&&troubleshooting(api,step)
   const previous=steps[position-1]
@@ -129,14 +179,14 @@ function StepBody({api,step,position,launch,active}){
       {task&&<div className="hg-tool"><span data-on={app===active}/>{appLabels[app]}{app===active?' · Active':''}</div>}
       {step.review?<Review review={step.review} signal={api.signal}/>:<>
         <Instructions task={task}/>
-        <Values values={task.values} notify={api.notify}/>
+        <Values values={task.values} notify={api.notify} checks={checks}/>
         {problem&&<div className="hg-problem"><p>{problem[0]}</p>
           <button onClick={()=>launch(...problem.slice(1))}>Open {appLabels[problem[1]]}<ArrowUpRight size={14}/></button></div>}
         <div className="hg-goal"><LocateFixed size={16}/><div><b>Success check</b>{task.goal}</div></div>
         <details className="hg-why"><summary>Why this matters</summary><p>{task.why}</p><LearnLink href={task.link}/></details>
       </>}
-      {previous&&<div className="hg-last"><CheckCircle2 size={14}/><div>{previous.review?'Correct · ':'Verified · '}{previous.title}
-        {previous.review&&<p>{previous.review.explain}</p>}</div></div>}
+      {previous?.review&&<div className="hg-last"><CheckCircle2 size={14}/>
+        <div>Correct · {previous.title}<p>{previous.review.explain}</p></div></div>}
     </div>
     {task&&<div className="hg-action">
       <button className="hg-cta" onClick={()=>launch(...task.launch)}>{task.action}<ArrowUpRight size={17}/></button>
@@ -145,13 +195,15 @@ function StepBody({api,step,position,launch,active}){
   </>
 }
 
-export function HostingGuide({api,active,pause,view,expanded,expand,launch}){
+export function HostingGuide({api,active,pause,view,expanded,expand,launch,checks}){
   const position=api.hosting.position
+  const reward=useReward(position)
+  const [peek,setPeek]=useState(null)
   const step=steps[position]
   const stage=currentStage(position)
   const complete=!step
   const tone=stages[stage].color
-  return <aside className="hosting-guide" data-step={step?.id||'complete'} data-expanded={expanded}
+  return <aside className="hosting-guide" data-step={step?.id||'complete'} data-expanded={expanded} data-award={reward?.kind}
     aria-label="Live hosting guide" style={{'--tone':tone}}>
     <div className="hg-head">
       <button className="hg-collapse" aria-expanded={expanded} onClick={expand} title={expanded?'Collapse guide':'Expand guide'}>
@@ -165,11 +217,13 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch}){
       <div className="hg-location-caption"><span><MapPin size={12}/>{complete?'Complete':'You are here'}</span>
         <b>{stages[stage].title}</b><small>{position}/{steps.length}</small>
       </div>
-      <Stations position={position} pick={view} mini/>
+      <Stations position={position} pick={view} preview={setPeek} reward={reward}/>
       <Progress position={position}/>
+      <Tracking position={position} reward={reward} peek={peek} checks={checks}/>
     </div>
-    <div className="hg-sr" aria-live="polite" aria-atomic="true">{position} of {steps.length} steps complete. {step?.title||'Path complete'}</div>
-    {expanded&&(step?<StepBody key={step.id} api={api} step={step} position={position} active={active} launch={launch}/>:
+    <div className="hg-sr" role="status">{position} of {steps.length} steps complete. {step?.title||'Path complete'}.</div>
+    <div className="hg-sr" role="status">{checks?.message}</div>
+    {expanded&&(step?<StepBody key={step.id} api={api} step={step} position={position} active={active} launch={launch} checks={checks}/>:
       <Finish api={api} pause={pause}/>)}
   </aside>
 }

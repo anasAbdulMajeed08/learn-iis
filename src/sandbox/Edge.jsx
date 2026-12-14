@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {addressChecks} from './hosting.js'
+import {useGuideChecks} from './useGuideChecks.js'
 import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, CodeXml, FileInput, FilePenLine, FileText,
   FolderOpen, Globe2, House, LockKeyhole, PanelRight, RotateCw, Server, UserRoundCheck, X } from 'lucide-react'
 import { address } from '../manager/engine.js'
@@ -228,6 +230,10 @@ export function Edge({api, intent}) {
   const lastLaunch = useRef(null)
   const viewport = useRef(null)
   const {stack, pos} = history
+  const checks=addressText!==stack[pos]?addressChecks(api,addressText):null
+  useGuideChecks(api,'edge',checks&&{
+    fields:checks,tip:'Press Enter to test the address',issue:checks[0]?'':'Check the address against the guide'
+  })
   const result = page?.result
   const success = page?.local ? !!page.filePath : result?.status === '200 OK'
   const html = page?.local
