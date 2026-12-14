@@ -27,6 +27,12 @@
 .desk-shortcuts button:active{background:#ffffff32}
 .desk-shortcuts button span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desk-art{filter:drop-shadow(0 3px 3px #0002);transition:transform .19s}
+.desk-shortcuts .desk-bin-papers{animation:bin-settle .36s ease-out}
+@keyframes bin-settle{
+  from{opacity:0;transform:translateY(-5px)}
+  65%{opacity:1;transform:translateY(1.5px)}
+  to{transform:translateY(0)}
+}
 button:active>.desk-art{transform:scale(.88)}
 .desk-dock{position:relative;z-index:2;justify-content:space-between;padding:0 10px;height:54px;flex:none;backdrop-filter:blur(36px) saturate(1.6);background:#09152add;border-top:1px solid #ffffff24;font:13px/1.35 'Segoe UI',Arial,sans-serif}
 .desk-launchers{position:absolute;left:50%;transform:translateX(-50%);gap:4px}
@@ -156,7 +162,7 @@ button:active>.desk-art{transform:scale(.88)}
   .desk-mark{left:65%;top:42%;width:23vw}
   .desk-shortcuts{padding:9px 4px;grid-template-rows:repeat(auto-fill,82px);grid-auto-columns:84px;gap:1px}
   .desk-shortcuts button{height:82px;font-size:12px;line-height:14px;padding:4px 2px}
-  .desk-shortcuts button svg{width:39px;height:39px}
+  .desk-shortcuts button>svg{width:39px;height:39px}
   .desk-appgrid{grid-template-columns:repeat(3,1fr)}
   .desk-dock{padding:0 3px;height:48px}
   .desk-dock button{min-width:35px;min-height:39px;padding:3px}

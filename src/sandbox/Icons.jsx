@@ -1,6 +1,46 @@
 import {useId} from 'react'
 import {Globe,Settings,FileText,Recycle,PanelTop,HardDrive,ServerCog} from 'lucide-react'
 
+export function RecycleBinIcon({count,size=46}){
+  const id=useId()
+  return <svg className="desk-art" aria-hidden="true" viewBox="0 0 48 48" width={size} height={size} fill="none">
+    <defs>
+      <linearGradient id={id+'glass'}>
+        <stop stopColor="#a5bdd6"/><stop offset=".14" stopColor="#f2fbff"/>
+        <stop offset=".54" stopColor="#d5eaf9"/><stop offset=".86" stopColor="#adc5df"/>
+        <stop offset="1" stopColor="#7896b7"/>
+      </linearGradient>
+      <linearGradient id={id+'inside'} x2="0" y2="1">
+        <stop stopColor="#587897"/><stop offset="1" stopColor="#a8c8dc"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="12" rx="18" ry="5" fill={'url(#'+id+'inside)'} stroke="#f6fcff" strokeWidth="1.4"/>
+    {count>0&&<g className="desk-bin-papers">
+      <path d="M15 17 17 1l12 1 4 5-1 12Z" fill="#d5e6fc" stroke="#91acca" strokeWidth=".6"/>
+      <path d="m29 2-.5 5 4.5.2Z" fill="white"/>
+      <path d="M20 5.5 26 6m-6 2 8 .7" stroke="#8ba7c6" strokeLinecap="round"/>
+      <path d="m23 18 7-15 12 5-5 12Z" fill="#fff1c4" stroke="#d5ae65" strokeWidth=".6"/>
+      <path d="m31 7 7 3m-8-.5 5 2" stroke="#c9954c" strokeLinecap="round"/>
+      <path d="M12 19 6 7l10-4 6 3 5 13Z" fill="#fff" stroke="#99b3ce" strokeWidth=".6"/>
+      <path d="m16 3 1.5 5 4.5-2Z" fill="#b7d1ee"/>
+      <path d="m11 9 4-1.6m-3 4.3 7-2.7m-6 5 7-2.5" stroke="#83a5c4" strokeLinecap="round"/>
+      <path d="m18 18 5-8 6-2 6 6-2 5Z" fill="#f9fdff" stroke="#adc1dd" strokeWidth=".5"/>
+      <path d="m23 10 6 3v5l-7-1Z" fill="#c6dbef"/>
+    </g>}
+    <path fill={'url(#'+id+'glass)'} d="M6 12a18 5 0 0 0 36 0l-4 28c-1 6-27 6-28 0Z"/>
+    <path d="M6 12a18 5 0 0 0 36 0" stroke="white" strokeWidth="1.6" strokeLinecap="round"/>
+    <path d="M11 40q13 6 26 0" stroke="#edfaff" strokeOpacity=".75"/>
+    <Recycle x="13" y="18" size={22} color="#007fc3" strokeWidth={2.1}/>
+  </svg>
+}
+
+export function RecycleBinShortcut({count,size,...props}){
+  const state=count ? count+(count===1?' item':' items') : 'Empty'
+  return <button type="button" aria-label="Recycle Bin" title={'Recycle Bin · '+state} {...props}>
+    <RecycleBinIcon count={count} size={size}/><span>Recycle Bin</span>
+  </button>
+}
+
 export function AppIcon({id,size=46}){
   const key=useId()
   const grad=n=>'url(#'+key+n+')'
@@ -40,10 +80,6 @@ export function AppIcon({id,size=46}){
       <rect x="9" y="8" width="30" height="34" rx="2" fill="#edfaff"/>
       <path stroke="#375878" strokeWidth="2.5" strokeLinecap="round" d="M14 4v6m7-6v6m7-6v6m7-6v6"/>
       <path stroke="#7db3d8" strokeWidth="2" d="M13 17h21m-21 6h21m-21 6h21m-21 6h14"/>
-    </>:id==='recycle'?<>
-      <path fill={silver} opacity=".95" d="M6 8h36l-4 32q-14 8-28 0Z"/>
-      <ellipse cx="24" cy="9" rx="18" ry="5" fill="#92abbd" stroke="white"/>
-      <Recycle x="13" y="16" size={22} color="#0091d2"/>
     </>:id==='iis'||id==='server'?<>
       <rect x="5" y="4" width="27" height="39" rx="3" fill={id==='iis'?silver:blue}/>
       {[9,18,27].map(y=><g key={y}><rect x="8" y={y} width="21" height="7" rx="1" fill="#243c64"/><circle cx="12" cy={y+3.5} r="1.6" fill="#6ff795"/></g>)}

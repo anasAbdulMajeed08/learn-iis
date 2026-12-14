@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,ChevronRight,CloudOff,HardDrive,Maximize,Minimize,Monitor,Palette,RotateCcw,Search,Target,X,PanelBottom,ExternalLink} from 'lucide-react'
 import {AppWindow,programs} from './Window'
-import {AppIcon} from './Icons'
+import {AppIcon,RecycleBinShortcut} from './Icons'
 import {desktopPath,drive,sitesPath,basename,findEntry,isFolder,listDir} from './disk.js'
 import {loadMachine,newMachine,updateMachine,machineKey} from './machine.js'
 import {useFileDrop} from './useFileDrop.js'
@@ -13,7 +13,7 @@ const pinned=ids.slice(0,5)
 const shortcuts=[
   ['pc','This PC','explorer',drive],['explorer','File Explorer','explorer'],['iis','IIS Manager','iis'],
   ['edge','Microsoft Edge','edge'],['editor','Notepad','editor'],['powershell','PowerShell','powershell'],
-  ['server','Server Manager','server'],['recycle','Recycle Bin','explorer','recycle']
+  ['server','Server Manager','server']
 ]
 const aliases={inetmgr:'iis',notepad:'editor',msedge:'edge',explorer:'explorer',powershell:'powershell','services.msc':'services',servermanager:'server'}
 const themes=['Azure','Aurora','Violet']
@@ -57,8 +57,9 @@ function Start({api,show}){
       <div className="desk-appgrid">{programsFound.map(id=><button key={id} onClick={()=>api.launch(id)}><AppIcon id={id} size={35}/>{programs[id][0]}</button>)}</div></>}
     {!term&&<><strong>Quick access</strong>
       <div className="desk-quick">
-        {[[sitesPath,'Sites'],[desktopPath,'Desktop'],[drive,'This PC'],['recycle','Recycle Bin']].map(([path,title])=>
-          <button key={path} onClick={()=>api.launch('explorer',path)}><AppIcon id={path==='recycle'?path:path===drive?'pc':'folder'} size={24}/>{title}</button>)}
+        {[[sitesPath,'Sites'],[desktopPath,'Desktop'],[drive,'This PC']].map(([path,title])=>
+          <button key={path} onClick={()=>api.launch('explorer',path)}><AppIcon id={path===drive?'pc':'folder'} size={24}/>{title}</button>)}
+        <RecycleBinShortcut count={api.trash.length} size={24} onClick={()=>api.launch('explorer','recycle')}/>
       </div></>}
     {term&&<div className="desk-results">{results.map(e=><button key={e.path} onClick={()=>open(e)}>
       <AppIcon id={isFolder(e)?'folder':'file'} size={20}/>{e.path}</button>)}
@@ -241,6 +242,7 @@ export default function Sandbox({leave}){
       <div className="desk-mark" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="desk-shortcuts">
         {shortcuts.map(([icon,label,id,path])=><button key={icon} data-shortcut={id} onClick={()=>launch(id,path)} title={label}><AppIcon id={icon}/><span>{label}</span></button>)}
+        <RecycleBinShortcut count={machine.trash.length} data-shortcut="explorer" onClick={()=>launch('explorer','recycle')}/>
         {desktop.map(e=><button key={e.path} {...fileDrag(e)} title={e.path} onClick={()=>launch(isFolder(e)?'explorer':'editor',e.path)}>
           <AppIcon id={isFolder(e)?'folder':'file'}/><span>{basename(e.path)}</span></button>)}
       </div>

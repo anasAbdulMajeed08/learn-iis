@@ -24,6 +24,50 @@ const status=async value=>loc('.edge-status [role=status]').getByText(value,{exa
 const refresh=()=>loc('.edge-toolbar [title=Refresh]').click()
 const iis=name=>click(name,'.sb-iis')
 const verify=async()=>{assert.deepEqual(errors,[])}
+async function checkRecycleBin(){
+  const icon=async(scope,count)=>{
+    const shortcut=btn('Recycle Bin',scope)
+    await shortcut.waitFor()
+    assert.equal(await shortcut.locator('.desk-bin-papers').count(),Number(count>0),scope+' bin papers')
+    const label=count===0?'Empty':count===1?'1 item':count+' items'
+    assert.equal(await shortcut.getAttribute('title'),'Recycle Bin · '+label)
+  }
+  const remove=async name=>{
+    await click(name,'.vf-list')
+    await click('Delete','.vf-tools')
+    await click('Delete','.vf-panel')
+  }
+  await icon('.desk-shortcuts',0)
+  await dock('File Explorer')
+  await click('Documents','.vf-shortcuts')
+  await click('Starter.html','.vf-list')
+  await click('Copy','.vf-tools')
+  await click('Paste','.vf-tools')
+  await remove('Starter.html')
+  await icon('.desk-shortcuts',1)
+  await icon('.vf-shortcuts',1)
+  await remove('Starter - Copy.html')
+  await page.reload()
+  await icon('.desk-shortcuts',2)
+  await dock('Start')
+  await icon('.desk-quick',2)
+  await click('Recycle Bin','.desk-quick')
+  await click('Starter.html','.vf-list')
+  await click('Restore','.vf-tools')
+  await icon('.desk-shortcuts',1)
+  assert.equal(await loc('.vf-entry').count(),1)
+  await click('Empty Recycle Bin','.vf-tools')
+  await click('Empty','.vf-panel')
+  await icon('.desk-shortcuts',0)
+  await icon('.vf-shortcuts',0)
+  await click('Documents','.vf-shortcuts')
+  await remove('Starter.html')
+  await click('Recycle Bin','.vf-shortcuts')
+  await click('Starter.html','.vf-list')
+  await click('Restore','.vf-tools')
+  await icon('.desk-shortcuts',0)
+  await click('Close File Explorer')
+}
 try{
   await mkdir('qa/screens',{recursive:true})
   await page.goto(url)
@@ -175,6 +219,7 @@ try{
   await click('Reset playground')
   await click('Reset playground','dialog')
   assert.equal((await read()).world.sites.length,1)
+  await checkRecycleBin()
   await click('Server Manager','.desk-shortcuts')
   await click('Remove role')
   await click('Confirm removal')
@@ -187,7 +232,7 @@ try{
   await loc('.play-launch').waitFor()
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),storageKey),course)
   await verify()
-  console.log('Passed playground virtual disk, Notepad, IIS, browser and 404/503 recovery, window snapping, Services, PowerShell, reloading, reset, role installation, mobile and isolation.')
+  console.log('Passed playground virtual disk, Recycle Bin icons, Notepad, IIS, browser and 404/503 recovery, window snapping, Services, PowerShell, reloading, reset, role installation, mobile and isolation.')
 } catch(error){
   console.error(errors)
   await shot('failure')

@@ -11,6 +11,7 @@ import {
   validDisk, webroot, writeFile
 } from './disk.js'
 import {fileURL, publishedURL} from './filePreview.js'
+import {RecycleBinIcon, RecycleBinShortcut} from './Icons'
 import './files.css'
 
 const bin = 'recycle'
@@ -19,8 +20,7 @@ const shortcuts = [
   [desktopPath, 'Desktop', Monitor],
   [drive + 'Users\\Admin\\Documents', 'Documents', FileText],
   [sitesPath, 'Sites', Folder],
-  [webroot, 'wwwroot', Globe2],
-  [bin, 'Recycle Bin', Trash2]
+  [webroot, 'wwwroot', Globe2]
 ]
 const encoder = new TextEncoder()
 const size = text => {
@@ -268,7 +268,7 @@ export function Explorer({api, intent}) {
       <DiskButton compact icon={ArrowRight} label="Forward" disabled={forward < 0} onClick={() => navigate(history[forward], forward)}/>
       <DiskButton compact icon={ArrowUp} label="Up" disabled={!inBin && cwd === drive} onClick={() => navigate(parentPath(cwd))}/>
       <form onSubmit={openAddress}>
-        {inBin ? <Trash2 size={16}/> : <FolderOpen size={17} className="vf-yellow"/>}
+        {inBin ? <RecycleBinIcon count={trash.length} size={20}/> : <FolderOpen size={17} className="vf-yellow"/>}
         <input aria-label="Folder address" value={address} onChange={e => setAddress(e.target.value)}
           onFocus={e => e.target.select()} onKeyDown={e => { if (e.key === 'Escape') setAddress(inBin ? 'Recycle Bin' : cwd) }}/>
         <button aria-label="Go to address" title="Go to address"><ArrowRight size={15}/></button>
@@ -293,8 +293,9 @@ export function Explorer({api, intent}) {
     </div>
     <div className="vf-files">
       <div className="vf-shortcuts">
-        {shortcuts.filter(([path]) => path === bin || isFolder(findEntry(entries,path))).map(([path,label,Icon]) =>
+        {shortcuts.filter(([path]) => isFolder(findEntry(entries,path))).map(([path,label,Icon]) =>
           <DiskButton key={path} icon={Icon} label={label} aria-current={location === path || undefined} onClick={() => navigate(path)}/>)}
+        <RecycleBinShortcut count={trash.length} size={20} aria-current={inBin || undefined} onClick={() => navigate(bin)}/>
       </div>
       <div className="vf-list" key={location} onContextMenu={e => {
         if (inBin) return
@@ -318,7 +319,7 @@ export function Explorer({api, intent}) {
           <DiskButton compact icon={Ellipsis} label={'Actions for ' + basename(item.path)} onClick={() => {setSelected(item.id);ask('Item details',item)}}/>
         </div>)}
         {!matches.length && <div className="vf-empty">
-          {inBin ? <Trash2 size={30}/> : <FolderOpen size={35} className="vf-yellow"/>}
+          {inBin ? <RecycleBinIcon count={trash.length} size={36}/> : <FolderOpen size={35} className="vf-yellow"/>}
           <span>{query ? 'No matching items.' : inBin ? 'The Recycle Bin is empty.' : 'This folder is empty.'}</span>
           {query ? <button onClick={() => setQuery('')}>Clear search</button> : !inBin && <button onClick={() => ask('New file',null)}>Create a file</button>}
         </div>}

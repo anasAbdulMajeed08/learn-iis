@@ -95,7 +95,6 @@
 .vf-shortcuts svg {color:var(--vf-accent)}
 .vf-shortcuts button[aria-label="Sites"] svg {fill:#ffcf57;stroke:#e3ae38}
 .vf-shortcuts button[aria-label="wwwroot"] svg {color:#0b9885}
-.vf-shortcuts button[aria-label="Recycle Bin"] svg {color:#657387}
 .vf-list {flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;padding:0 8px 12px}
 .vf-row,.vf-labels {
   color:#556273;
