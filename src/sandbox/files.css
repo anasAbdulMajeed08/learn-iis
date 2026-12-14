@@ -244,3 +244,7 @@
   .vf-editor .vf-tools button:nth-child(4) {margin-right:calc(100% - 270px)}
   .vf-panel {padding:12px 14px}
 }
+
+.vf-app .vf-status button {
+  flex:none;margin:-4px 0 -4px auto;gap:5px;padding:3px 7px;color:var(--vf-accent)
+}

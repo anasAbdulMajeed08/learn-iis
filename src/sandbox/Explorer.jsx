@@ -10,7 +10,7 @@ import {
   normalizePath, parentPath, recycle, restore, sitesPath, starterPage, transfer,
   validDisk, webroot, writeFile
 } from './disk.js'
-import {address as bindingAddress} from '../manager/engine.js'
+import {fileURL, publishedURL} from './filePreview.js'
 import './files.css'
 
 const bin = 'recycle'
@@ -28,22 +28,6 @@ const size = text => {
   return bytes < 1024 ? bytes + ' B' : Math.ceil(bytes / 1024) + ' KB'
 }
 
-// An IIS binding maps a URL to the same virtual file. Nested sites take
-// priority over their parent directory when a learner previews from Notepad.
-function publishedURL(api, item) {
-  if (!api.installed || !item) return
-  const sites = api.world.sites.filter(site => {
-    if (!site.bindings.length) return false
-    const root = site.root.toLowerCase()
-    const path = item.path.toLowerCase()
-    return path === root || path.startsWith(root.endsWith('\\') ? root : root + '\\')
-  })
-  const site = sites.sort((a,b) => b.root.length - a.root.length)[0]
-  if (!site) return
-  const relative = item.path.slice(site.root.length).split('\\').filter(Boolean)
-  return bindingAddress(site.bindings[0]) + '/' + relative.map(encodeURIComponent).join('/') +
-    (isFolder(item) && relative.length ? '/' : '')
-}
 function fileType(item) {
   if (isFolder(item)) return 'File folder'
   const ext = basename(item.path).split('.')
@@ -137,6 +121,7 @@ export function Explorer({api, intent}) {
   const matches = rows.filter(item => basename(item.path).toLowerCase().includes(query.toLowerCase()))
   const active = matches.find(item => item.id === selected)
   const close = () => { setError(''); setPrompt(null) }
+  const preview = file => { close(); launch('edge', fileURL(file.path)) }
   const ask = (kind, item = active) => { setError(''); setPrompt({kind, item}) }
 
   function navigate(path, position) {
@@ -325,7 +310,7 @@ export function Explorer({api, intent}) {
         </div>
         {matches.map(item => <div className="vf-row" key={item.id} data-active={selected === item.id}
           onContextMenu={e => {e.preventDefault();e.stopPropagation();setSelected(item.id);ask('Item details',item)}}>
-          <button type="button" className="vf-entry" title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
+          <button type="button" className="vf-entry" {...(!inBin && api.fileDrag(item))} title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
             onClick={e => {setSelected(item.id);if (e.detail === 0) open(item)}} onDoubleClick={() => open(item)}>
             <span><EntryIcon item={item}/><bdi>{basename(item.path)}</bdi></span>
             <span>{inBin ? parentPath(item.path) : fileType(item)}</span><span>{item.size}</span>
@@ -343,6 +328,8 @@ export function Explorer({api, intent}) {
       <span>{matches.length} item{matches.length === 1 ? '' : 's'}</span>
       <span>{active ? basename(active.path) : inBin ? 'Select an item to restore' : 'Double-click or select and Open'}</span>
       {clipboard && <span>{clipboard.copy ? 'Copied' : 'Cut'} · {basename(clipboard.path)}</span>}
+      {!prompt && !inBin && active && !isFolder(active) &&
+        <DiskButton icon={Globe2} label="Preview in Edge" onClick={() => preview(active)}/>}
     </div>
     {prompt && <DiskDialog title={kind} error={error} close={close}>
       {kind === 'Folder actions' ? <>
@@ -361,7 +348,8 @@ export function Explorer({api, intent}) {
             <DiskButton icon={Trash2} label="Delete permanently" onClick={() => ask('Delete permanently', item)}/>
           </> : <>
             <DiskButton icon={FolderOpen} label={isFolder(item) ? 'Open' : 'Edit in Notepad'} onClick={() => open(item)}/>
-            {url && <DiskButton icon={Globe2} label="Open in Edge" title={url} onClick={() => {close();launch('edge',url)}}/>}
+            {!isFolder(item) && <DiskButton icon={Globe2} label="Preview in Edge" onClick={() => preview(item)}/>}
+            {url && <DiskButton icon={Globe2} label="Open via IIS" title={url} onClick={() => {close();launch('edge',url)}}/>}
             <DiskButton icon={PencilLine} label="Rename" onClick={() => ask('Rename',item)}/>
             <DiskButton icon={Scissors} label="Cut" onClick={() => copyItem(false,item)}/>
             <DiskButton icon={Copy} label="Copy" onClick={() => copyItem(true,item)}/>

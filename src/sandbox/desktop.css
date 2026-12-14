@@ -177,3 +177,8 @@ button:active>.desk-art{transform:scale(.88)}
   .desk-caption button{width:39px}
 }
 @media(prefers-reduced-motion:reduce){.desk *{animation:none!important;transition:none!important}}
+
+.desk [draggable="true"] {cursor:grab}
+.desk[data-file-drag] :is([data-id="edge"],[data-shortcut="edge"]) {
+  outline:2px solid #48c5ff;background:#cfedff5c;box-shadow:0 0 14px #038fff50
+}

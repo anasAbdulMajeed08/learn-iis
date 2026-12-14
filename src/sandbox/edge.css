@@ -1,4 +1,5 @@
 .edge-app {
+  position:relative;
   container-type:inline-size;display:flex;flex-direction:column;
   width:100%;height:100%;min-height:0;min-width:0;background:white;
   color:#16283e;line-height:1.45;--eborder:#d6e0ea;--eblue:#066acb
@@ -84,4 +85,23 @@
   .edge-start {gap:14px;padding-block:20px}
   .edge-start-head {font-size:13px}
   .edge-orb {width:43px;height:43px}
+}
+
+.edge-drop {
+  pointer-events:none;position:absolute;inset:9px;z-index:5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border:2px dashed #478dd5;border-radius:12px;background:#eef8ffeb;backdrop-filter:blur(5px);
+  color:#185884;text-align:center;font-size:14px;transition:background-color .12s,border-color .12s
+}
+.edge-drop svg {color:#046acf;margin-bottom:4px}
+.edge-drop strong {font-size:clamp(17px,3.2cqw,24px);letter-spacing:-.025em;color:#113d68}
+.edge-drop bdi {max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk[data-file-drag="over"] .edge-drop {
+  background:linear-gradient(125deg,#d5fff7f5,#d6edfff7 64%,#e2eafff7);
+  border:2px solid #0876d2;box-shadow:0 3px 16px #177baa24
+}
+.edge-local-note {color:#52677e;border-left:1px solid var(--eborder);margin-left:4px;padding-left:10px}
+@container (max-width:450px) {
+  .edge-local-note {display:none}
+  .edge-status button {padding-inline:5px}
 }

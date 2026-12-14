@@ -16,6 +16,8 @@ The loader follows the operating system’s reduced motion preference and **Lear
 
 Open **Launch desktop** on the home page or visit `#/sandbox`. WEB01 starts with IIS installed, a running default site and a writable virtual C: drive. You can practice without a Windows license, VM, VPS or network connection. Use **Practice tasks** to display or hide the seven objectives. On larger displays, pin the card to keep instructions beside your apps.
 
+**Preview a file in Edge** by dragging **Documents → Starter.html** from File Explorer onto the simulated Edge window, desktop shortcut or taskbar icon. On a phone, select the file and tap **Preview in Edge**. Edit it in Notepad, save and refresh Edge to see the new version. A local preview uses the simulated drive and works with IIS off. When a file belongs to a configured site, **Open via IIS** sends a request to that site and enables **Inspect**.
+
 1. In File Explorer, open `C:\Sites` and create a folder called `Demo`. Open the folder, choose **New file** and create `index.html`.
 2. Write `<h1>Hello from WEB01</h1>` in Notepad and save. **HTML starter** also provides a complete example page.
 3. In IIS Manager, choose **Add Website…**. Enter `Demo` for the site, `C:\Sites\Demo` for the physical path and `8081` for the port. Leave the host name empty.
@@ -146,7 +148,7 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm run guide` | Exercise the desktop, PowerShell, guided transitions, request inspections, predictions, saved progress and responsive layouts in Chrome |
 | `npm run setup` | Walk through all 46 setup screens and test checkpoints, binding changes, browser results, Manager handoff, reset and progress import |
 | `npm run setup -- --mobile` | Repeat setup at phone width with hints and a five-digit port |
-| `npm run sandbox` | Test site publishing, HTTPS, file edits, error recovery, window management, progress isolation and phone layouts in Chrome |
+| `npm run sandbox` | Test file drops, local previews, site publishing, HTTPS, file edits, error recovery, window management, progress isolation and phone layouts in Chrome |
 | `npm run resources` | Collect garbage in Chrome and compare retained DOM, listeners, scheduled tasks and heap across 20 route cycles after warm-up |
 | `npm run resources -- --extended` | Track browser resource counts every 20 cycles up to 80 |
 | `npm run browser` | Test the rebuilt offline file with Playwright and an installed Google Chrome |

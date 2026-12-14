@@ -4,6 +4,7 @@ import {AppWindow,programs} from './Window'
 import {AppIcon} from './Icons'
 import {desktopPath,drive,sitesPath,basename,findEntry,isFolder,listDir} from './disk.js'
 import {loadMachine,newMachine,updateMachine,machineKey} from './machine.js'
+import {useFileDrop} from './useFileDrop.js'
 import {Practice} from './Practice'
 import './desktop.css'
 
@@ -158,7 +159,8 @@ export default function Sandbox({leave}){
     setApps(prev=>Object.fromEntries(Object.entries(prev).map(([key,v])=>[key,{...v,minimized:true}])))
     order([])
   }
-  const api={...machine,commit,notify,launch,close,dirty,setDirty}
+  const {handlers,fileDrag,dragName}=useFileDrop({entries:machine.entries,launch,notify})
+  const api={...machine,commit,notify,launch,close,dirty,setDirty,fileDrag,dragName}
   useLayoutEffect(()=>{
     const target=space.current
     const resize=()=>measure({width:target.clientWidth,height:target.clientHeight})
@@ -218,7 +220,7 @@ export default function Sandbox({leave}){
     if(practiceVisible){setPin(false);commit({practice:false});hide()}
     else{commit({practice:true});show('practice')}
   }
-  return <main className="desk" tabIndex={-1} ref={shell} data-route="sandbox" onKeyDown={shortcut} onPointerDownCapture={e=>{
+  return <main className="desk" {...handlers} tabIndex={-1} ref={shell} data-route="sandbox" onKeyDown={shortcut} onPointerDownCapture={e=>{
     if(!e.target.closest('.desk-flyout,.desk-practice,[data-toggle]'))hide()
   }}>
     <div className="desk-bar">
@@ -238,8 +240,8 @@ export default function Sandbox({leave}){
     <div className={'desk-space'+(pinnedTasks?' with-practice':'')} ref={space} onContextMenu={openMenu}>
       <div className="desk-mark" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="desk-shortcuts">
-        {shortcuts.map(([icon,label,id,path])=><button key={icon} onClick={()=>launch(id,path)} title={label}><AppIcon id={icon}/><span>{label}</span></button>)}
-        {desktop.map(e=><button key={e.path} title={e.path} onClick={()=>launch(isFolder(e)?'explorer':'editor',e.path)}>
+        {shortcuts.map(([icon,label,id,path])=><button key={icon} data-shortcut={id} onClick={()=>launch(id,path)} title={label}><AppIcon id={icon}/><span>{label}</span></button>)}
+        {desktop.map(e=><button key={e.path} {...fileDrag(e)} title={e.path} onClick={()=>launch(isFolder(e)?'explorer':'editor',e.path)}>
           <AppIcon id={isFolder(e)?'folder':'file'}/><span>{basename(e.path)}</span></button>)}
       </div>
       {ids.map(id=>apps[id]&&<AppWindow key={id} item={apps[id]} id={id} size={size} active={active===id}

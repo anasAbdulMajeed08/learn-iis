@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, CodeXml, FilePenLine,
+import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, CodeXml, FileInput, FilePenLine, FileText,
   FolderOpen, Globe2, House, LockKeyhole, PanelRight, RotateCw, Server, UserRoundCheck, X } from 'lucide-react'
 import { address } from '../manager/engine.js'
 import { findEntry, isFolder } from './disk.js'
+import { publishedURL, readFileURL } from './filePreview.js'
 import { visit } from './serve.js'
 import './edge.css'
 
@@ -30,6 +31,7 @@ function localURL(text, base) {
   if (!text || text.length > 2048) return
   try {
     const url = new URL(text, base)
+    if (url.protocol === 'file:' && /^file:/i.test(base) && !url.host && /^\/c:\//i.test(url.pathname)) return url.href
     if (/^https?:$/.test(url.protocol) && !url.username && !url.password) return url.href
   } catch { /* Unusable links remain plain text. */ }
 }
@@ -51,10 +53,16 @@ function rulesFor(content, page, api) {
     let css = item.textContent
     if (item.localName === 'link') {
       const url = localURL(item.getAttribute('href'), page.base)
-      if (!url || new URL(url).origin !== new URL(page.result.url).origin) continue
-      const file = visit(api, url, page.options)
-      if (!/^Content-Type: text\/css\b/i.test(file.result.headers[0])) continue
-      css = file.body
+      if (!url || new URL(url).origin !== new URL(page.base).origin) continue
+      if (page.local) {
+        const file = readFileURL(api.entries, url)
+        if (!file || !/\.css$/i.test(file.path)) continue
+        css = file.text
+      } else {
+        const file = visit(api, url, page.options)
+        if (!/^Content-Type: text\/css\b/i.test(file.result.headers[0])) continue
+        css = file.body
+      }
     }
     if (!css || css.length > 32_768 || !window.CSSStyleSheet?.prototype.replaceSync) continue
     // The sheet is used only as a parser. Never attach an untrusted stylesheet.
@@ -137,7 +145,7 @@ function Home({api, go}) {
     <div className="edge-start-head">
       <span className="edge-orb"><Globe2 size={32}/></span>
       <strong>Local sites</strong>
-      <span>Open a binding or enter an address above.<br/>Requests stay on this simulated server.</span>
+      <span>Open a binding or enter an address above.<br/>Drag a file here from File Explorer to preview it.</span>
     </div>
     <div className="edge-sitelist">
       {world.sites.flatMap(site => site.bindings.map((b,i) => {
@@ -221,13 +229,20 @@ export function Edge({api, intent}) {
   const viewport = useRef(null)
   const {stack, pos} = history
   const result = page?.result
-  const success = result?.status === '200 OK'
-  const html = success && /^Content-Type: text\/html\b/i.test(result.headers[0])
+  const success = page?.local ? !!page.filePath : result?.status === '200 OK'
+  const html = page?.local
+    ? /\.html?$/i.test(page.filePath)
+    : success && /^Content-Type: text\/html\b/i.test(result.headers[0])
   function navigate(input, index, overrides = {}) {
     const url = input.trim()
     let target = ''
-    if (url) {
-      const options = {identity:page?.options.identity ?? false, gzip:page?.options.gzip ?? true, ...overrides}
+    if (/^file:/i.test(url)) {
+      target = url.slice(0,4096)
+      const file = readFileURL(api.entries, target)
+      setPage({local:true, base:target, filePath:file?.path, body:file?.text})
+      setInspect(false)
+    } else if (url) {
+      const options = {identity:page?.options?.identity ?? false, gzip:page?.options?.gzip ?? true, ...overrides}
       const {world, ...run} = visit(api, url, options)
       target = run.result.url || url.slice(0,2048)
       api.commit({world})
@@ -251,15 +266,22 @@ export function Edge({api, intent}) {
   }, [intent?.seq])
   const retry = changes => navigate(stack[pos], pos, changes)
   const go = input => navigate(input)
-  const canEdit = page?.filePath && findEntry(api.entries, page.filePath)?.text !== undefined
+  const entry = page?.filePath && findEntry(api.entries, page.filePath)
+  const canEdit = entry?.text !== undefined
+  const published = page?.local && canEdit && publishedURL(api, entry)
   return <div className="edge-app">
+    {api.dragName && <div className="edge-drop">
+      <FileInput size={38}/>
+      <strong>Drop to preview in Edge</strong>
+      <bdi>{api.dragName}</bdi>
+    </div>}
     <div className="edge-toolbar">
       <button type="button" title="Back" disabled={!pos} onClick={()=>navigate(stack[pos-1],pos-1)}><ArrowLeft size={17}/></button>
       <button type="button" title="Forward" disabled={pos === stack.length-1} onClick={()=>navigate(stack[pos+1],pos+1)}><ArrowRight size={17}/></button>
       <button type="button" title="Refresh" disabled={!page} onClick={()=>retry({})}><RotateCw size={16}/></button>
       <button type="button" title="Home" onClick={()=>go('')}><House size={16}/></button>
       <form onSubmit={e=>{e.preventDefault(); go(addressText)}}>
-        {result?.protocol === 'https' && result?.http ? <LockKeyhole size={15}/> : <Globe2 size={15}/>}
+        {page?.local ? <FileText size={15}/> : result?.protocol === 'https' && result?.http ? <LockKeyhole size={15}/> : <Globe2 size={15}/>}
         <input aria-label="Address bar" placeholder="Enter a local address" maxLength={2048} value={addressText}
           spellCheck={false} autoComplete="off" autoCapitalize="none" onFocus={e=>e.target.select()}
           onChange={e=>setAddress(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setAddress(stack[pos])}}/>
@@ -269,19 +291,32 @@ export function Edge({api, intent}) {
     <div className="edge-body" data-inspect={inspect}>
       <div className="edge-content" ref={viewport}>
         {!page ? <Home api={api} go={go}/> :
+          page.local && !success ? <div className="edge-fault">
+            <CircleAlert size={36}/>
+            <div className="edge-heading">File unavailable</div>
+            <div>Check the path on the simulated C: drive. The file may have moved or been deleted.</div>
+            <div className="edge-actions"><button className="edge-secondary" onClick={()=>api.launch('explorer')}>
+              <FolderOpen size={15}/>Open File Explorer
+            </button></div>
+          </div> :
           !success ? <Repair api={api} page={page} retry={retry}/> :
           html ? <Preview page={page} api={api} follow={go}/> :
           <pre className="edge-text">{page.body}</pre>}
       </div>
-      {inspect && page && <Inspector page={page} retry={retry} close={()=>setInspect(false)} api={api}/>}
+      {inspect && result && <Inspector page={page} retry={retry} close={()=>setInspect(false)} api={api}/>}
     </div>
     {page && <div className="edge-status">
-      <span role="status" data-ok={success} title={result.status}>
-        {success ? <CheckCircle2 size={15}/> : <CircleAlert size={15}/>}<b>{result.status}</b>
-      </span>
-      <span className="edge-duration" title="Simulated duration">{result.duration} ms</span>
+      {page.local ? <span role="status" data-ok={success} title="Local preview · no request sent to IIS">
+        <FileText size={15}/><b>Local file</b><span className="edge-local-note">No IIS request</span>
+      </span> : <>
+        <span role="status" data-ok={success} title={result.status}>
+          {success ? <CheckCircle2 size={15}/> : <CircleAlert size={15}/>}<b>{result.status}</b>
+        </span>
+        <span className="edge-duration" title="Simulated duration">{result.duration} ms</span>
+      </>}
       {canEdit && <button onClick={()=>api.launch('editor',page.filePath)} title="Edit in Notepad"><FilePenLine size={15}/>Edit<span> file</span></button>}
-      <button onClick={()=>setInspect(!inspect)} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>
+      {published && <button onClick={()=>go(published)} title={published}><Server size={15}/>Open via IIS</button>}
+      {result && <button onClick={()=>setInspect(!inspect)} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>}
     </div>}
   </div>
 }
