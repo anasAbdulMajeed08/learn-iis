@@ -1,5 +1,17 @@
 # IIS Mastery release notes
 
+## 1.8.0 · 2026-12-14
+
+### Added
+
+- Lesson and deep dive titles enter one word at a time. Headings, paragraphs and examples tilt into view as they reach the bottom quarter of the screen and settle flat at the reading line.
+- Mouse wheel scrolling and section jumps ease to a stop. Reversing the wheel starts from the visible position. Pressing a key or tapping the page interrupts a glide.
+- Chrome checks cover title timing, text perspective and brightness, controls in tilted panels, rapid wheel input, changes of direction and cleanup after leaving the reader.
+
+### Compatibility
+
+Touch gestures, keyboard scrolling, browser zoom and nested menus retain native controls. The motion effects respect reduced motion, forced colors and the learner profile animation setting. Saved progress is unchanged.
+
 ## 1.7.0 · 2026-12-14
 
 ### Added
