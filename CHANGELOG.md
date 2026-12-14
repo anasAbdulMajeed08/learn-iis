@@ -1,5 +1,22 @@
 # IIS Mastery release notes
 
+## 1.4.0 · 2026-12-14
+
+### Added
+
+- Windows Playground’s **Live** row now follows the active window. Type a PowerShell command or folder name to see the next character. File selection, page edits, IIS fields and Edge addresses update the guide before you submit.
+- Verified steps animate the progress bar, the mini-map and the toolbar percentage. Stage completions show a trophy. Hover over a station or focus it with the keyboard to see its step count.
+- The Chrome walkthrough checks typing corrections, changing an IIS port, returning to a draft, phone layouts, rapid step changes, reduced motion and reloading without replaying a reward.
+
+### Fixed
+
+- Returning to the same site from the guide preserves an open IIS dialog. The HTTPS guide warns when you edit the HTTP binding that later steps need.
+- Edge checks draft addresses using the simulator’s URL parser, including explicit default ports and the index page.
+
+### Compatibility
+
+Saved progress remains on WEB01. Draft feedback is temporary and only verified actions advance the percentage. The HTTPS exercise now checks that Server Name Indication is enabled as instructed. Previously completed steps stay complete. Both motion settings use the same progress checks.
+
 ## 1.3.0 · 2026-12-14
 
 ### Added
