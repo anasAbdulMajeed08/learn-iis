@@ -1,6 +1,16 @@
 # IIS Mastery
 
-Open **[IIS Mastery.html](IIS%20Mastery.html)** in a modern browser. Choose **Launch desktop** under the course introduction to explore a simulated Windows machine. Select **Setup** for a complete installation walkthrough or **Start at step 0** to join the guided course on a prepared Windows desktop. The file includes the interface, course data, fonts, simulations and images. You can study offline. Links to Microsoft Learn need an internet connection.
+**From a release**, open `IIS Mastery.html` in a modern browser. For static hosting, extract `IIS Mastery Web.zip` into the web root.
+
+**From a Git checkout**, run `npm ci` and `npm run build` with Node.js 22.17 or compatible to create the offline file and `dist/`. Use `npm run dev` for development. See [release notes](CHANGELOG.md) and the [version control guide](docs/releases.md).
+
+Choose **Launch desktop** under the course introduction to explore a simulated Windows machine. Select **Setup** for a complete installation walkthrough or **Start at step 0** to join the guided course on a prepared Windows desktop. The file includes the interface, course data, fonts, simulations and images. You can study offline. Links to Microsoft Learn need an internet connection.
+
+## Opening a workspace
+
+StackLab shows the requested workspace while the app starts. The four marks indicate startup milestones for the initial page, application code, workspace UI and readiness. They measure startup independently of course completion. On the first visit in a tab, **Enter now** opens the app as soon as it is ready. Later visits skip the introductory pause. Long workspace transitions use the same screen.
+
+The loader follows the operating system’s reduced motion preference and **Learner profile → Interface animations**. If a file fails to load, use **Reload**. If a download stalls, the recovery controls appear after 12 seconds.
 
 ## Windows Playground
 
@@ -129,6 +139,8 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm ci` | Install locked dependencies |
 | `npm run dev` | Serve the development app |
 | `npm run build` | Produce the static site in `dist/` and rebuild `IIS Mastery.html` |
+| `npm run verify` | Build both editions, run the automated tests and check the loading screen in local Chrome |
+| `npm run test:launch` | Check startup and error recovery against the current web and offline builds |
 | `npm test` | Validate course data, lab solutions and progress rules |
 | `QA_CAPSTONE_URL=offline npm test` | Include all five migration cases in Chrome against the rebuilt standalone file |
 | `npm run guide` | Exercise the desktop, PowerShell, guided transitions, request inspections, predictions, saved progress and responsive layouts in Chrome |

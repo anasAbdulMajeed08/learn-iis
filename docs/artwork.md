@@ -46,3 +46,7 @@ A single striking avatar emblem for a space-themed learning platform. Square gra
 ## Windows Playground
 
 The desktop wallpaper is an original layered gradient calculated offline by [desktop-art.mjs](../scripts/desktop-art.mjs). Its output is stored as `public/art/desktop.webp`. Only regenerating the artwork needs the `cwebp` command. The background stays static while the desktop is open. [Icons.jsx](../src/sandbox/Icons.jsx) combines hand-authored SVG shapes and Lucide icons for the desktop and taskbar.
+
+## Launch illustration
+
+[The server assembly](../src/launch/server.svg) is drawn in SVG and embedded at build time. Three illuminated chassis, metal vents, a circuit pattern and activity lights share the destination accent color. [The launch styles](../src/launch/screen.css) handle movement and the static reduced-motion view.
