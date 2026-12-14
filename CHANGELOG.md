@@ -1,5 +1,12 @@
 # IIS Mastery release notes
 
+## 1.2.1 · 2026-12-14
+
+### Fixed
+
+- The Windows Playground Recycle Bin now shows paper when it contains files or folders. Hover over the desktop, Start or File Explorer shortcut to see the item count. The icon uses the existing saved contents and respects reduced motion.
+- Chrome checks cover deletion, reloading the desktop, restoring one or all items, and emptying the bin.
+
 ## 1.2.0 · 2026-12-14
 
 ### Added
