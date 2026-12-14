@@ -1,0 +1,180 @@
+/* Windows classroom. Container sizing keeps every control in the active lesson column. */
+.win-classroom{container:desktop / inline-size;width:100%;min-width:0;color-scheme:light;--win:#006db2;--sky:#d9eeff;font:13px/1.36 "Segoe UI",Tahoma,Arial,sans-serif;text-align:left;overflow:hidden;border-radius:13px}
+.win-classroom .wc-desktop{position:relative;isolation:isolate;height:clamp(429px,60cqw,480px);display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;color:#fff;overflow:hidden;background:#061f55}
+.win-classroom button{font:inherit;color:inherit;display:flex;align-items:center;justify-content:center;gap:6px;text-align:left;min-width:0;transition:background-color .15s,color .15s}
+.win-classroom .wc-desktop :is(button:focus-visible,input:focus-visible){outline:2px solid #008df4;outline-offset:-2px;z-index:1}
+.win-classroom button.wc-spotlight,.win-classroom input.wc-inputhint{position:relative;z-index:4}
+.win-classroom .wc-desktop button.wc-spotlight,.win-classroom .wc-desktop input.wc-inputhint{box-shadow:0 0 0 2px #386507,0 0 0 5px #c1ff52,0 0 25px #b7ff4380;animation:wc-hint 1.8s ease-in-out infinite}
+@keyframes wc-hint{50%{box-shadow:0 0 0 2px #386507,0 0 0 4px #c1ff52,0 0 16px #9bd153a1}}
+.win-classroom .wc-wallpaper{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 60% 80% at 83% 47%,#08affbcc,transparent 63%),radial-gradient(ellipse 80% 110% at 10% -10%,#0062b1,transparent 65%),linear-gradient(131deg,#063a75 0%,#044294 28%,#0375d0 72%,#08195b 100%);overflow:hidden;perspective:600px}
+.win-classroom .wc-wallpaper:before,.win-classroom .wc-wallpaper:after{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 250deg at 72% 50%,#09336810 0deg,transparent 4deg,#6cecff36 8deg,transparent 13deg);filter:blur(7px);mask-image:linear-gradient(90deg,transparent,#000 58%,transparent 72%)}
+.win-classroom .wc-wallpaper:after{inset:0;filter:none;background:linear-gradient(165deg,transparent 29%,#44eaff22 45%,#00aeff21 47%,transparent 48%),linear-gradient(10deg,transparent 28%,#adffff23 41%,transparent 42%);mask-image:none}
+.win-classroom .wc-panes{display:grid;width:18px;aspect-ratio:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;transform:perspective(40px) rotateY(-20deg);color:currentColor}
+.win-classroom .wc-panes i{background:currentColor}
+.win-classroom .wc-wallpaper .wc-panes{position:absolute;width:clamp(138px,30%,240px);top:46%;left:77%;transform:translate(-50%,-50%) rotateY(-36deg);gap:3.6%;filter:drop-shadow(-8px 2px 24px #15e8ff77)}
+.win-classroom .wc-wallpaper .wc-panes i{box-shadow:0 0 0 2px #98faff88,0 0 16px #21edff,inset 0 0 20px #19d7ff;background:linear-gradient(115deg,#00aff9 20%,#25dbff 68%,#aef9ff);border:1px solid #cbffff}
+.win-classroom .wc-wallpaper .wc-panes i:nth-child(n+3){background:linear-gradient(146deg,#59e8ff 19%,#00beff 52%,#157cce)}
+.win-classroom .wc-connect{align-self:flex-start;margin:auto 0 auto 7%;display:flex;align-items:flex-start;flex-direction:column;width:min(56%,305px);padding:26px;border-radius:17px;border:1px solid #8bc8ff55;box-shadow:0 14px 54px #04254866,inset 0 1px #ffffff11;background:linear-gradient(120deg,#051730e3,#08254fc4);backdrop-filter:blur(12px);font-family:'Plus Jakarta Sans Variable',Arial,sans-serif}
+.win-classroom .wc-machine{display:grid;place-items:center;position:relative;border-radius:13px;width:59px;height:59px;color:#99ffff;background:linear-gradient(160deg,#0a9bf188,#125ad633);box-shadow:inset 0 0 0 1px #8aeaff55,inset 0 0 14px #27caff55}
+.win-classroom .wc-machine span{position:absolute;right:4px;bottom:6px;width:12px;height:12px;background:#bafb46;border-radius:50%;border:2px solid #073259;box-shadow:0 0 12px #bafb4670}
+.win-classroom .wc-cap{font:500 11px/1.4 var(--mono);letter-spacing:1.5px;color:#89deff;text-transform:uppercase;margin:18px 0 6px}
+.win-classroom .wc-connect h3{font-size:36px;font-weight:760;letter-spacing:-.04em;line-height:1.16;margin:0;color:white}
+.win-classroom .wc-host{font-size:15px;margin:6px 0;color:#deecff}
+.win-classroom .wc-secure{display:flex;align-items:center;gap:6px;color:#c2d9ef;font-weight:500;font-size:12px;line-height:1.5}
+.win-classroom .wc-connect button{margin-top:24px;gap:13px;font-size:14px;font-weight:720;background:#c1ff51;color:#12220b;padding:12px 19px;border-radius:8px}
+.win-classroom .wc-connect button:hover{background:#daff99}
+.win-classroom .wc-session,.win-classroom .wc-taskbar,.win-classroom .wc-taskbar>div,.win-classroom .wc-location,.win-classroom .wc-wbar,.win-classroom .wc-wbar span:last-child,.win-classroom .wc-toolbar,.win-classroom .wc-sidebar>div,.win-classroom .wc-ribbon,.win-classroom .wc-choice,.win-classroom .wc-prereq,.win-classroom .wc-emblem{display:flex;align-items:center;gap:7px}
+.win-classroom .wc-session{height:29px;align-self:center;border-radius:0 0 9px 9px;padding-inline:15px;background:#051936dd;color:#ecf7ff;font-size:12px;box-shadow:0 3px 11px #00254f45}
+.win-classroom .wc-session .wc-hotkey{position:absolute;right:10px;top:4px;height:26px;border-radius:5px;background:#f0f6ff;color:#142e47;padding:0 8px;box-shadow:0 2px 7px #08255166;z-index:2;font-weight:bold}
+.win-classroom .wc-hotkey .wc-panes{width:13px}
+.win-classroom .wc-work{position:relative;flex:1;min-height:0;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:8px 0}
+.win-classroom .wc-taskbar{height:39px;background:#061426f5;gap:0;justify-content:flex-start;padding-inline:5px}
+.win-classroom .wc-taskbar button{height:100%;width:45px;position:relative}
+.win-classroom .wc-taskbar button.wc-running,.win-classroom .wc-taskbar button:hover,.win-classroom .wc-desktopicons button:hover,.win-classroom .wc-start button:hover{background:#ffffff24}
+.win-classroom .wc-taskbar .wc-running:after{content:"";position:absolute;bottom:0;left:4px;right:4px;height:2px;background:#52bbff}
+.win-classroom .wc-taskbar button:is(:nth-child(3),:nth-child(4)) svg{background:#0879c5;color:#ecf9ff;padding:2px;width:23px;height:23px;border-radius:2px}
+.win-classroom .wc-taskbar>div{margin-left:auto;font-size:11px;margin-right:8px;gap:12px}
+.win-classroom .wc-swirl{display:block;width:23px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 61% 60%,#04326c 0 19%,transparent 22%),conic-gradient(from -20deg,#0cc3bf,#5cf08c,#04a3b9,#075cc9,#10cef2,#0cc3bf);box-shadow:inset -2px -3px 2px #0565cb33}
+.win-classroom .wc-desktopicons{position:absolute;left:6px;top:6px;display:grid;gap:8px}
+.win-classroom .wc-desktopicons button{width:84px;min-height:70px;text-align:center;flex-direction:column;text-shadow:0 1px 2px #061730;font-size:12px}
+.win-classroom .wc-desktopicons .wc-swirl{width:31px}
+.win-classroom .wc-window,.win-classroom .wc-prompt{color:#192631;display:flex;flex-direction:column;background:#fff;border:1px solid #54687b;box-shadow:0 7px 25px #001f4b63;overflow:hidden;position:relative}
+.win-classroom .wc-window{width:min(94%,720px);height:100%;max-height:405px}
+.win-classroom .wc-wbar{background:white;color:#1e2734;min-height:28px;padding:5px 10px;font-size:12px;border-bottom:1px solid #e2e6e9}
+.win-classroom .wc-wbar svg:first-child{color:var(--win)}
+.win-classroom .wc-wbar span:last-child{margin-left:auto;gap:23px;color:#58626a}
+.win-classroom .wc-wbar span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win-classroom .wc-wbar .wc-swirl{width:15px}
+.win-classroom .wc-ribbon{border-bottom:1px solid #d6d8dc}
+.win-classroom .wc-ribbon>span{padding:4px 17px;background:var(--win);color:white}
+.win-classroom .wc-location{padding:8px;min-height:43px;background:#f3f6fa;border-bottom:1px solid #dce3e9}
+.win-classroom .wc-location>span{display:flex;align-items:center;gap:9px;color:#687b8f}
+.win-classroom input{min-width:0;flex:1;background:white;color:#17202b;border:1px solid #a9b2bc;height:29px;padding:2px 9px;outline-offset:0}
+.win-classroom .wc-go{width:34px;height:29px;border:1px solid #acc1d6;background:#e3effd;color:#124b78}
+.win-classroom .wc-go:hover{background:#c3e0ff}
+.win-classroom .wc-explorerbody,.win-classroom .wc-dashboardbody,.win-classroom .wc-wizcontent,.win-classroom .wc-consolebody{display:flex;flex:1;min-height:0}
+.win-classroom .wc-sidebar{width:26%;max-width:174px;border-right:1px solid #d5dae1;padding-block:8px;flex-shrink:0}
+.win-classroom .wc-sidebar>div{padding:6px 10px;line-height:1.18}
+.win-classroom .wc-picked{background:var(--sky)}
+.win-classroom .wc-sidebar svg,.win-classroom .wc-directory svg:not(.lucide-folder){color:#0b76b9}
+.win-classroom .wc-directory{flex:1;padding:8px 15px;overflow:auto}
+.win-classroom .wc-directory>div{display:flex;align-items:center;gap:8px;padding:6px}
+.win-classroom .wc-directory>div:first-child,.win-classroom .wc-directory>div:has(+.wc-drive){border-bottom:1px solid #dce1e6;color:#074d8a;font-size:14px;margin-bottom:4px}
+.win-classroom .wc-drive span{font-size:12px}
+.win-classroom .wc-drive i{display:block;height:10px;width:140px;max-width:100%;background:linear-gradient(90deg,#1483d0 32%,#e2e8ef 32%);margin:2px 0}
+.win-classroom .wc-start{position:absolute;left:0;bottom:0;width:min(98%,315px);height:88%;display:flex;gap:8px;background:#19202bfd;box-shadow:5px -5px 12px #04152f48;padding:15px 10px}
+.win-classroom .wc-start>div:first-child{display:flex;flex-direction:column;gap:22px;padding:2px 5px 10px}
+.win-classroom .wc-start>div:first-child svg:first-child{margin-bottom:auto}
+.win-classroom .wc-start>div+div{flex:1}
+.win-classroom .wc-start>div+div>span{display:block;padding:4px 9px 14px;font-weight:600}
+.win-classroom .wc-start .wc-app{width:100%;justify-content:start;padding:6px 9px;gap:10px}
+.win-classroom .wc-start .wc-app svg{width:30px;height:30px;background:#0367b2;padding:5px}
+.win-classroom .wc-toolbar{background:#262e37;color:white;min-height:39px;padding:6px 12px;font-size:15px}
+.win-classroom .wc-toolbar span{font-size:12px;margin-left:auto}
+.win-classroom .wc-dashboardbody .wc-sidebar{background:#eeeeee}
+.win-classroom .wc-sidebar .wc-here{color:white;background:var(--win)}
+.win-classroom .wc-here svg{color:inherit}
+.win-classroom .wc-welcome{flex:1;padding:10px 14px;overflow:auto}
+.win-classroom .wc-welcome>div:nth-child(odd){font-size:13px;text-transform:uppercase;color:#62686c;margin-bottom:8px}
+.win-classroom .wc-quick{display:flex;border:1px solid #d4d9de;margin-bottom:11px}
+.win-classroom .wc-quick>div:first-child{width:27%;background:#ebf0f4;padding:8px;border-left:6px solid #e84f16;color:#404949;font-weight:bold}
+.win-classroom .wc-quick>div+div{flex:1;padding:4px}
+.win-classroom .wc-quick button{justify-content:flex-start;width:100%;min-height:31px;color:var(--win);gap:10px;padding:4px 7px}
+.win-classroom .wc-quick b{font-size:16px;line-height:1.2;color:#da4e0e}
+.win-classroom .wc-quick button:hover,.win-classroom .wc-choice:hover{background:#edf7ff}
+.win-classroom .wc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.win-classroom .wc-tiles>div{border:1px solid #d4d9de;border-top:4px solid #269646;padding:7px;font-size:12px}
+.win-classroom .wc-tiles svg{vertical-align:text-bottom;margin-right:4px;color:#536c83}
+.win-classroom .wc-tiles span{display:block;color:#6a757f;margin-top:6px;font-size:11px}
+.win-classroom .wc-wizhead{padding:10px 16px;border-bottom:1px solid #d5d9de;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.win-classroom .wc-wizhead>span:first-child,.win-classroom .wc-emblem{color:#06609d;font-size:19px;line-height:1.15}
+.win-classroom .wc-wizhead span+span{display:flex;flex-direction:column;text-align:right;font-size:11px;line-height:1.3;color:#59636c;flex-shrink:0}
+.win-classroom .wc-wizhead b{font-weight:600;color:#1b2e3f}
+.win-classroom .wc-wizcontent .wc-sidebar{font-size:12px;padding:8px 0 0}
+.win-classroom .wc-wizcontent .wc-sidebar>div{padding:4px 7px}
+.win-classroom .wc-wizbody{flex:1;min-width:0;overflow:auto;padding:9px 16px;display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.win-classroom .wc-wizbody strong{font-weight:bold;margin-top:4px}
+.win-classroom .wc-wizbody small{font-size:11px;color:#677482}
+.win-classroom .wc-prereq svg{color:#177235}
+.win-classroom .wc-choice{justify-content:flex-start;line-height:1.22;min-height:22px;padding:3px 6px;width:100%;gap:6px}
+.win-classroom .wc-choice>i{display:inline-block;width:12px;flex-shrink:0}
+.win-classroom .wc-choice .wc-radio,.win-classroom .wc-tick{width:13px;height:13px;box-sizing:border-box;flex-shrink:0;border:1px solid #72808b;background:white;display:grid;place-items:center}
+.win-classroom .wc-choice .wc-radio{border-radius:50%;width:14px;height:14px}
+.win-classroom .wc-choice .wc-dot,.win-classroom .wc-tick.wc-some{border-color:#0069ba;box-shadow:inset 0 0 0 2px white;background:#0069ba}
+.win-classroom .wc-mark{border-color:var(--win);background:var(--win);color:white}
+.win-classroom .wc-mark svg{stroke-width:3px}
+.win-classroom .wc-indent{margin-left:25px;color:#526376}
+.win-classroom .wc-list,.win-classroom .wc-dest{border:1px solid #b5c4ce;padding:6px}
+.win-classroom .wc-list button{font-size:12px}
+.win-classroom .wc-dest>div{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;padding:6px;font-size:12px}
+.win-classroom .wc-dest>div:first-child{background:#e9edf2}
+.win-classroom .wc-dest>div+div{background:var(--win);color:white}
+.win-classroom .wc-summary{display:grid;gap:5px;padding:10px}
+.win-classroom .wc-summary span{padding-left:12px}
+.win-classroom .wc-wizfoot{display:flex;justify-content:flex-end;align-items:center;gap:6px;border-top:1px solid #c8d0d9;background:#f1f2f4;padding:9px 13px}
+.win-classroom .wc-action,.win-classroom .wc-wizfoot>span{display:grid;place-items:center;min-width:75px;font-size:12px;padding:5px 12px;background:#e4e4e4;border:1px solid #989fa5}
+.win-classroom .wc-confirm{background:#e1f0fb;box-shadow:inset 0 0 0 1px #0976b9;border-color:#0976b9}
+.win-classroom .wc-action:hover{background:#cce9ff;border-color:#157dce}
+.win-classroom .wc-wizfoot>span{color:#899097;border-color:#cfd4d8}
+.win-classroom .wc-overlay{position:absolute;inset:0;background:#29354633;display:grid;place-items:center}
+.win-classroom .wc-prompt{width:min(95%,410px);box-shadow:0 10px 28px #1a2f4b44}
+.win-classroom .wc-promptbody{padding:17px;display:grid;gap:14px}
+.win-classroom .wc-promptbody>strong{font-size:15px;color:#095f9a;font-weight:500}
+.win-classroom .wc-promptbody label{display:flex;align-items:center;gap:10px}
+.win-classroom .wc-progress{height:12px;background:#e8ecef;border:1px solid #c1cbd4}
+.win-classroom .wc-progress div{height:100%;background:#06ac49;transform-origin:left;animation:wc-install .65s ease-out}
+@keyframes wc-install{from{transform:scaleX(0)}}
+.win-classroom .wc-edgestart,.win-classroom .wc-iispage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;font-size:20px;color:#173969}
+.win-classroom .wc-edgestart{background:linear-gradient(140deg,#f0fbff,#d1e3f4)}
+.win-classroom .wc-edgestart .wc-swirl{width:50px}
+.win-classroom .wc-iispage{background:linear-gradient(127deg,#01479d,#00a0ea);color:white;gap:4px}
+.win-classroom .wc-iispage .wc-panes{width:45px;gap:3px;margin:0 0 8px;transform:perspective(130px) rotateY(-20deg)}
+.win-classroom .wc-iispage>span:nth-child(2){font-size:clamp(24px,5cqw,40px);letter-spacing:-.04em}
+.win-classroom .wc-iispage>span:last-child{font-size:clamp(14px,2.7cqw,18px)}
+.win-classroom .wc-overrun{place-items:end start;padding:0 0 8px 10px}
+.win-classroom .wc-consolebody>div:first-child,.win-classroom .wc-consolebody>div:last-child{width:26%;background:#f1f4f7;border-inline:1px solid #adc0d1}
+.win-classroom .wc-consolebody strong,.win-classroom .wc-consolebody span{display:flex;align-items:center;gap:4px;padding:7px;font-size:12px}
+.win-classroom .wc-consolebody strong{background:#d7dfe7}
+.win-classroom .wc-consolebody span{color:#0d5485}
+.win-classroom .wc-consolebody>div:nth-child(2){flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:40px 1fr 1fr 1fr;overflow:auto}
+.win-classroom .wc-consolebody b{grid-column:1/-1;padding:10px}
+.win-classroom .wc-consolebody>div:nth-child(2)>div{display:flex;gap:6px;align-items:center;justify-content:center;flex-direction:column;font-size:12px;text-align:center}
+.win-classroom .wc-consolebody svg{color:var(--win)}
+@container desktop (max-width:590px){
+  .win-classroom .wc-wizcontent .wc-sidebar,.win-classroom .wc-dashboardbody .wc-sidebar,.win-classroom .wc-explorerbody .wc-sidebar,.win-classroom .wc-toolbar span,.win-classroom .wc-consolebody>div:last-child{display:none}
+  .win-classroom .wc-wizard .wc-wizbody{padding:10px 13px;gap:7px}
+  .win-classroom .wc-wizhead{padding:8px 12px}
+  .win-classroom .wc-wizhead>span:first-child{font-size:17px}
+  .win-classroom .wc-connect{width:min(67%,280px);padding:21px}
+  .win-classroom .wc-quick>div:first-child{width:23%}
+  .win-classroom .wc-taskbar button{width:39px}
+  .win-classroom .wc-taskbar>div svg{display:none}
+  .win-classroom .wc-wizfoot>span{display:none}
+  .win-classroom .wc-window{width:97%}
+  .win-classroom .wc-consolebody>div:first-child{width:36%}
+}
+@container desktop (max-width:405px){
+  .win-classroom .wc-connect{width:76%;padding:20px}
+  .win-classroom .wc-wallpaper .wc-panes{left:88%}
+  .win-classroom .wc-session{font-size:11px;gap:6px;padding-inline:10px;align-self:flex-start;margin-left:6px}
+  .win-classroom .wc-desktop{font-size:12px;height:447px}
+  .win-classroom .wc-taskbar>div{display:none}
+  .win-classroom .wc-taskbar{justify-content:space-around}
+  .win-classroom .wc-wbar span:last-child{gap:7px}
+  .win-classroom .wc-toolbar{font-size:13px}
+  .win-classroom .wc-welcome{padding:10px 7px}
+  .win-classroom .wc-quick>div:first-child,.win-classroom .wc-tiles>div:last-child,.win-classroom .wc-location>span{display:none}
+  .win-classroom .wc-tiles{grid-template-columns:1fr 1fr}
+  .win-classroom .wc-wizhead span+span{font-size:10px}
+  .win-classroom .wc-wizhead>span:first-child{font-size:16px}
+  .win-classroom .wc-wizbody .wc-choice{padding-block:3px}
+  .win-classroom .wc-wizbody .wc-list{padding:4px}
+  .win-classroom .wc-promptbody{padding:10px}
+  .win-classroom .wc-wizfoot{gap:7px;padding-inline:8px}
+  .win-classroom .wc-choice{padding-inline:3px}
+  .win-classroom .wc-dest>div{font-size:11px;gap:4px;grid-template-columns:1fr 1fr 1.7fr;padding:4px}
+  .win-classroom .wc-work input{font-size:16px}
+  .win-classroom .wc-consolebody>div:nth-child(2){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .win-classroom .wc-consolebody>div:nth-child(2)>div{font-size:11px;overflow-wrap:anywhere}
+  .win-classroom .wc-consolebody span,.win-classroom .wc-consolebody strong{font-size:11px;padding:6px}
+}

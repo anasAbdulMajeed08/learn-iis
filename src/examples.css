@@ -1,0 +1,109 @@
+.lesson-example.panel {
+  container:shot / inline-size;
+  margin:30px 0;
+  overflow:hidden;
+}
+.lesson-example .shot-toolbar,.iis-gallery .shot-toolbar,
+.lesson-example .shot-links,.iis-gallery .shot-links {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.lesson-example .shot-toolbar {padding:10px 17px 10px 21px;gap:5px}
+.shot-product,.shot-source,.shot-paging,.shot-zoom,.shot-expand span {
+  display:flex;align-items:center;
+}
+.shot-product {font-size:14px;font-weight:650;letter-spacing:-.015em;gap:4px}
+.shot-product svg {margin-right:6px;color:var(--lime)}
+.shot-product span {font-weight:500;color:#adb4bb}
+.shot-paging,.shot-zoom {gap:6px}
+.shot-paging span,.shot-reset {font:500 12px var(--mono);white-space:nowrap;color:#d0d4dc}
+.shot-reset {color:var(--lime);min-width:42px;border-radius:6px;min-height:32px}
+.shot-reset:hover {background:#ffffff0c}
+.shot-paging .icon,.shot-zoom .icon {border:1px solid #30343a;background:#181a1e}
+.shot-paging .icon:hover,.shot-zoom .icon:not(:disabled):hover {color:var(--lime);border-color:#657c44}
+.shot-canvas {
+  display:flex;position:relative;width:100%;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 50%,#232a2f44,transparent 68%),
+    radial-gradient(#353d405e .75px,transparent 1px) 0 0/12px 12px,#090c0e;
+}
+.shot-canvas img {
+  display:block;flex:none;margin:auto;
+  box-shadow:0 6px 22px #0004;border-radius:2px;
+}
+.shot-canvas[aria-busy=true] img {visibility:hidden}
+.shot-canvas .shot-spinner,.shot-canvas .shot-error {
+  display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:#c2c8cd;
+}
+.shot-canvas .shot-spinner {position:absolute;inset:0}
+.shot-canvas .shot-spinner svg {color:var(--lime);animation:shot-loading .8s linear infinite}
+@keyframes shot-loading {to {transform:rotate(1turn)}}
+.shot-canvas .shot-error {margin:auto;flex-direction:column;padding:12px}
+.shot-canvas .shot-error .btn {margin-top:3px;min-height:34px;font-size:13px}
+.lesson-example .shot-canvas {
+  padding:16px 16px 45px;min-height:180px;
+  border-block:1px solid var(--stroke);
+}
+.lesson-example .shot-canvas img {
+  max-width:100%;max-height:430px;width:auto;height:auto;object-fit:contain;
+}
+.lesson-example .shot-expand {position:absolute;inset:0;cursor:zoom-in;outline-offset:-3px}
+.lesson-example .shot-expand span {
+  position:absolute;bottom:6px;right:15px;
+  font-size:12px;font-weight:650;color:#e1e4ea;gap:7px;
+  border-radius:7px;padding:7px 10px;
+}
+.lesson-example .shot-expand:hover span,.lesson-example .shot-expand:focus-visible span {
+  background:#c8ff6110;color:var(--lime);
+}
+.lesson-example figcaption {padding:19px 22px 21px}
+.lesson-example figcaption h3 {font-size:19px;margin:0 0 7px;line-height:1.34;letter-spacing:-.025em}
+.lesson-example figcaption p,.iis-gallery .modal-in>p {color:#c0c5ce;line-height:1.65;font-size:15px}
+.lesson-example .shot-links,.iis-gallery .shot-links {margin-top:18px;flex-wrap:wrap}
+.shot-source {gap:5px;font-size:13px;font-weight:600;color:#b0b6bf}
+.shot-source:hover {color:white}
+.lesson-example .shot-links .reference {font-size:13px}
+.iis-gallery.modal {width:min(95vw,1080px);max-height:95svh}
+.iis-gallery .modal-in {padding:24px 27px}
+.iis-gallery .modal-in>.eyebrow {padding-right:34px;font-size:11px}
+.iis-gallery .shot-picker {
+  display:flex;align-items:center;gap:12px;position:relative;width:fit-content;
+  margin:12px 0 14px;padding-right:20px;
+  font-size:clamp(18px,2.1vw,26px);font-weight:700;line-height:1.25;letter-spacing:-.04em;
+}
+.iis-gallery .shot-picker svg {color:var(--gray)}
+.iis-gallery .shot-picker select {
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;font-size:15px;
+}
+.iis-gallery .shot-picker:focus-within {outline:2px solid var(--lime);outline-offset:4px;border-radius:4px}
+.iis-gallery .shot-toolbar {padding-bottom:13px}
+.iis-gallery .shot-canvas {
+  overflow:auto;overscroll-behavior:contain;height:clamp(220px,50svh,690px);
+  border:1px solid #2c3034;border-radius:9px;
+}
+.iis-gallery .shot-canvas img {width:var(--shot-width,auto);height:auto;max-width:none;max-height:none}
+.iis-gallery .modal-in>p {margin-top:16px}
+.iis-gallery .shot-links {margin-top:12px}
+.iis-gallery .shot-links small {line-height:1.55}
+@container shot (max-width:440px) {
+  .lesson-example .shot-toolbar {padding:9px 11px 9px 14px}
+  .lesson-example .shot-product span {display:none}
+  .lesson-example .shot-product {font-size:13px}
+  .lesson-example .shot-product svg {margin-right:2px}
+  .lesson-example .shot-paging {gap:4px}
+  .lesson-example .shot-paging span {font-size:11px}
+  .lesson-example .shot-canvas {padding:10px 9px 40px;min-height:136px}
+  .lesson-example .shot-expand span {bottom:5px;right:4px}
+  .lesson-example figcaption {padding:15px}
+  .lesson-example figcaption h3 {font-size:17px}
+  .lesson-example figcaption p {font-size:14px}
+  .lesson-example .shot-links {margin-top:15px}
+  .lesson-example .shot-links a {font-size:12px}
+}
+@media(max-width:560px) {
+  .iis-gallery.modal .modal-in {padding:20px 13px}
+  .iis-gallery .shot-picker {margin-top:17px}
+  .iis-gallery .shot-toolbar {gap:4px}
+  .iis-gallery .shot-paging,.iis-gallery .shot-zoom {gap:4px}
+  .iis-gallery .shot-canvas {height:clamp(220px,42svh,400px)}
+  .iis-gallery .modal-in>p {font-size:14px;margin-top:12px}
+  .iis-gallery .shot-links {gap:7px}
+}

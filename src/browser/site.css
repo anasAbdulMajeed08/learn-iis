@@ -1,0 +1,112 @@
+/* The sample website is sized by its browser panel, including in focus mode. */
+.beacon-site {
+  display:grid;
+  container:beacon / inline-size;
+  width:100%;
+  min-width:0;
+  min-height:315px;
+  background:#040a1c;
+  color:white;
+  font-family:'Plus Jakarta Sans Variable',Arial,sans-serif;
+  line-height:1.4;
+  text-align:left;
+}
+.beacon-site button {font:inherit;cursor:pointer;color:inherit}
+.beacon-site button:focus-visible {outline:2px solid white;outline-offset:3px}
+.beacon-site .beacon-space,.beacon-site .beacon-asset {
+  --aqua:#90f6ff;
+  --glow:33,92,189;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse 40% 80% at 67% 44%,rgba(var(--glow),.38),transparent),
+    radial-gradient(ellipse 59% 48% at 90% 102%,#49278059,transparent),
+    linear-gradient(125deg,#070e28,#040817 75%);
+}
+.beacon-site .beacon-space {padding:clamp(15px,2.75cqw,24px) 5.4% 0;display:flex;flex-direction:column}
+.beacon-site .is-moon {--aqua:#ffd8b5;--glow:188,100,98}
+.beacon-site .is-v2 {--aqua:#ffc481;--glow:205,97,87}
+.beacon-site canvas {display:block;position:absolute;z-index:-1;pointer-events:none}
+.beacon-site .beacon-stars {inset:0;width:100%;height:100%;object-fit:cover;opacity:.82;mask-image:linear-gradient(90deg,#0006,black 70%)}
+.beacon-site .beacon-planet,.beacon-site .beacon-moon {
+  left:73%;
+  top:55%;
+  width:min(66%,535px);
+  height:auto;
+  transform:translate(-50%,-50%);
+  animation:beacon-orbit 11s ease-in-out infinite;
+}
+.beacon-site .beacon-moon {width:min(53%,415px)}
+.beacon-site .is-v2 .beacon-planet {filter:hue-rotate(155deg)}
+@keyframes beacon-orbit {
+  0%,100% {transform:translate(-50%,-50%)}
+  50% {transform:translate(-50%,-52%)}
+}
+.beacon-site .beacon-menu,.beacon-site .beacon-logo,.beacon-site .beacon-cta {display:flex;align-items:center}
+.beacon-site .beacon-menu {
+  gap:clamp(14px,3.5cqw,30px);
+  font-size:clamp(11px,1.75cqw,14px);
+  font-weight:600;
+  color:#c2cde2;
+}
+.beacon-site .beacon-menu button {min-height:28px;flex-shrink:0}
+.beacon-site .beacon-menu .beacon-logo {margin-right:auto;gap:6px;font-size:clamp(16px,2.7cqw,22px);font-weight:800;letter-spacing:-.05em;min-width:0;flex-shrink:1;color:white}
+.beacon-site .beacon-logo span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beacon-site .beacon-logo svg,.beacon-site .beacon-menu [aria-current],.beacon-site .beacon-menu button:hover {color:var(--aqua)}
+.beacon-site .beacon-body {width:47%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:1;padding:clamp(22px,3.8cqw,36px) 0 clamp(26px,5cqw,42px)}
+.beacon-site .beacon-body h3 {
+  font-size:clamp(32px,7cqw,62px);
+  color:white;
+  letter-spacing:-.058em;
+  line-height:1.035;
+  font-weight:740;
+  margin:0;
+}
+.beacon-site .beacon-body h3 span {background:linear-gradient(100deg,white 5%,var(--aqua) 95%);background-clip:text;color:transparent}
+.beacon-site .beacon-body p {max-width:21em;font-size:clamp(12px,1.95cqw,16px);margin:clamp(11px,2cqw,19px) 0 clamp(18px,3.1cqw,25px);color:#bac9e1;line-height:1.56;letter-spacing:-.01em}
+.beacon-site .beacon-body .beacon-cta {
+  gap:12px;
+  background:var(--aqua);
+  color:#07132d;
+  padding:10px 18px;
+  border-radius:30px;
+  font-size:clamp(12px,1.8cqw,15px);
+  font-weight:740;
+  line-height:1.35;
+  box-shadow:0 0 22px rgba(var(--glow),.32);
+}
+.beacon-site .beacon-body .beacon-cta:hover {transform:translateY(-2px);background:white}
+.beacon-site .beacon-css {margin:0;padding:24px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.8 var(--mono);color:#b5ecff;background:#07101f}
+.beacon-site .beacon-iis,.beacon-site .beacon-asset {display:flex;align-items:center;justify-content:center;flex-direction:column;padding:26px;gap:6px;text-align:center}
+.beacon-site .beacon-iis {background:linear-gradient(120deg,#084e98,#038acb 80%);font:16px/1.35 'Segoe UI',Arial,sans-serif}
+.beacon-site .beacon-iis div {display:grid;grid-template-columns:repeat(2,1fr);width:48px;aspect-ratio:1;gap:3px;transform:perspective(100px) rotateY(-20deg);margin-bottom:8px}
+.beacon-site .beacon-iis i {background:white}
+.beacon-site .beacon-iis strong {font-size:clamp(24px,5cqw,42px);font-weight:400;letter-spacing:-.035em}
+.beacon-site .beacon-iis button,.beacon-site .beacon-asset button {padding:8px 15px;border-radius:5px;border:1px solid #ffffff77;background:#ffffff14;font-size:13px;margin-top:15px}
+.beacon-site .beacon-iis button:hover,.beacon-site .beacon-asset button:hover {background:#ffffff26}
+.beacon-site .beacon-asset .beacon-planet {position:relative;left:auto;top:auto;animation:none;transform:none;margin:-20px 0;width:280px;max-width:100%}
+.beacon-site .beacon-asset strong {font-size:18px}
+.beacon-site .beacon-asset span {font:12px/1.5 var(--mono);color:var(--aqua);overflow-wrap:anywhere}
+@container beacon (max-width:520px) {
+  .beacon-site .beacon-space .beacon-planet {mask-image:linear-gradient(90deg,transparent 8%,#000 34%)}
+  .beacon-site .beacon-space {padding-inline:6%}
+  .beacon-site .beacon-menu {gap:3.2cqw}
+  .beacon-site .beacon-menu .beacon-logo {gap:4px}
+  .beacon-site .beacon-logo svg {width:22px}
+  .beacon-site .beacon-body {width:56%;padding:24px 0 28px}
+  .beacon-site .beacon-body h3 {font-size:8.3cqw}
+  .beacon-site .beacon-planet {left:79%;width:83%;top:54%}
+  .beacon-site .beacon-moon {left:79%;width:67%;top:54%}
+  .beacon-site .beacon-body .beacon-cta {padding:10px 13px;gap:7px}
+}
+@container beacon (max-width:380px) {
+  .beacon-site .beacon-menu button:nth-child(2):not(:last-child) {display:none}
+  .beacon-site .beacon-logo svg {width:21px}
+  .beacon-site .beacon-body {width:64%}
+  .beacon-site .beacon-body h3 {font-size:9.1cqw}
+  .beacon-site .beacon-body p {max-width:82%;font-size:11.5px;text-shadow:0 1px 4px #050c25}
+  .beacon-site .beacon-planet {left:87%;width:97%;top:44%}
+  .beacon-site .beacon-moon {left:87%;width:81%;top:44%}
+  .beacon-site .beacon-body .beacon-cta {padding:9px 12px;font-size:11.5px}
+}

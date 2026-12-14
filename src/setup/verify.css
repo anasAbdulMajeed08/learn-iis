@@ -1,0 +1,108 @@
+.win-classroom.ev-edge{height:100%;min-height:470px;border-radius:0}
+.win-classroom.ev-edge .wc-desktop{height:100%;min-height:470px;background:#fff;color:#202632}
+.ev-edge .wc-taskbar{color:white;flex-shrink:0}
+.ev-edge :is(.ev-title,.ev-title>div,.ev-bar,.ev-address,.ev-address span,.ev-tools,.ev-heading,.ev-columns>span){display:flex;align-items:center;gap:8px}
+.ev-edge .ev-title{background:#dce1e9;padding:6px 12px 0;font-size:12px;gap:16px;flex-shrink:0}
+.ev-title .wc-swirl{width:18px}
+.ev-title>div{width:min(233px,50%);padding:7px 11px;background:white;border-radius:8px 8px 0 0}
+.ev-title>div svg:first-child{color:#007bb8}
+.ev-title>div span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ev-title>span{flex:1}
+.ev-edge .ev-bar{position:relative;flex-shrink:0;padding:7px 10px;border-bottom:1px solid #e2e5eb;gap:5px}
+.ev-edge .ev-bar button{height:30px;min-width:30px;border-radius:6px;flex-shrink:0}
+.ev-bar button:enabled:hover,.ev-menu button:hover{background:#e4edf7}
+.ev-bar>svg{margin:0 6px}
+.ev-edge .ev-address{flex:1;min-width:0;border-radius:18px;border:1px solid #ccd4e0;padding:0 4px 0 10px;margin-inline:4px}
+.ev-address:focus-within{border-color:#1673c8;box-shadow:0 0 0 1px #1673c8}
+.ev-edge .ev-address span{font-size:11px;gap:4px;white-space:nowrap;color:#4e5666}
+.ev-edge .ev-address span svg{color:#956000}
+.ev-edge .ev-address input{min-width:30px;flex:1;color:#172535;border:0;background:none;height:32px;outline:none}
+.ev-edge .wc-desktop .ev-address input:focus-visible{outline:none}
+.ev-edge .ev-address button{border-radius:20px;color:#1564ab;height:26px}
+.ev-bar button.ev-inspect{background:#ebf3ff;color:#165ba0;font-size:12px;padding:0 7px}
+.ev-loaded{position:absolute;bottom:-1px;left:0;width:100%;height:2px;background:#1395ff;transform-origin:left;animation:ev-progress .45s ease-out;opacity:0}
+@keyframes ev-progress{0%{transform:scaleX(.05);opacity:1}75%{transform:scaleX(1);opacity:1}}
+.ev-document{flex:1;min-height:0;min-width:0;position:relative;display:flex;overflow:auto;scrollbar-width:thin}
+.ev-document .beacon-site{flex:1}
+.ev-edge .beacon-site button{font-family:'Plus Jakarta Sans Variable',Arial,sans-serif}
+.ev-edge .ev-new{display:flex;align-items:center;justify-content:center;flex-direction:column;flex:1;position:relative;isolation:isolate;overflow:hidden;gap:12px;background:radial-gradient(ellipse 90% 85% at 10% 5%,#dafbff,transparent),linear-gradient(135deg,#b5d8ff,#edf2ff 50%,#cef9fe)}
+.ev-new:before,.ev-new:after{content:'';position:absolute;left:-22%;top:65%;width:95%;height:78%;transform:rotate(26deg);border-radius:50%;background:linear-gradient(170deg,#9ae1ff,#2280e6 36%,#00aee1);box-shadow:inset 0 12px 32px #b7f8ff;z-index:-1}
+.ev-new:after{transform:rotate(-26deg);left:25%;width:121%;background:linear-gradient(189deg,#c2fffa66,#83f5d9 16%,#179cde 55%,#253dbe);box-shadow:inset 0 8px 20px #c6ffff94}
+.ev-edge .ev-new .wc-swirl{width:58px;box-shadow:0 8px 22px #0058bc32}
+.ev-new strong{font-size:clamp(20px,4.6cqw,31px);color:#0e3156;font-weight:600;letter-spacing:-.04em}
+.ev-edge .ev-new button{width:min(85%,420px);padding:13px 15px;border-radius:24px;background:white;box-shadow:0 5px 20px #194c8c1c;color:#4d6177;gap:10px}
+.ev-new button svg:last-child{margin-left:auto}
+.ev-new span{font-size:12px;color:#244975;font-weight:500}
+.ev-menu{position:absolute;top:20%;left:34%;box-shadow:0 4px 14px #0003;border-radius:6px;background:white;min-width:140px;padding:4px;font-size:12px}
+.ev-edge .ev-menu button{padding:8px 12px;justify-content:start;width:100%}
+.ev-failure{margin:auto;padding:20px;max-width:450px;overflow-wrap:anywhere}
+.ev-failure strong{display:block;font-size:20px;margin:6px 0}
+.ev-failure code{display:block;margin-top:14px;color:#5c6678}
+.ev-iis-error{padding:13px 4%;min-width:0;flex:1}
+.ev-iis-error strong{display:block;font-size:clamp(15px,2.9cqw,22px);color:#a60000;letter-spacing:-.025em;margin-bottom:9px}
+.ev-iis-error>div{font-size:13px;padding:5px 8px;background:#e9eef4;color:#203951;font-weight:bold}
+.ev-edge .ev-iis-error button,.ev-edge .ev-headers button{width:100%;display:grid;grid-template-columns:minmax(110px,23%) minmax(0,1fr);text-align:left;gap:10px;min-height:25px;padding:5px 8px;font-size:12px;overflow-wrap:anywhere}
+.ev-iis-error button b,.ev-headers button span{color:#576681}
+.ev-iis-error button:hover,.ev-headers button:hover,.ev-network button:hover,.ev-tools button:hover{background:#e4f3ff}
+.ev-panel{flex-shrink:0;background:#fff;border-top:1px solid #9aabc3;font-size:12px}
+.ev-edge .ev-tools{padding:0 10px;background:#eff2f7;gap:12px;border-bottom:1px solid #cdd5e1;color:#2f4156}
+.ev-tools button{height:34px;border-bottom:2px solid transparent;padding:2px 5px 0;font-size:12px}
+.ev-tools button[aria-pressed=true]{color:#0058b0;border-bottom-color:#0068ca}
+.ev-tools>span{margin-left:auto;color:#63738b}
+.ev-elements,.ev-recording{min-height:135px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.ev-elements{padding:9px 17px;color:#804182;font-size:12px;overflow-wrap:anywhere}
+.ev-elements span{color:#6b7784}
+.ev-elements b{color:#222;font-weight:500}
+.ev-recording{align-items:center;font-size:13px;color:#5c6573}
+.ev-recording svg{color:#236fd4}
+.ev-recording strong{color:#303c50}
+.ev-network{min-height:120px;display:flex;flex-direction:column}
+.ev-edge .ev-network .ev-columns{display:grid;grid-template-columns:minmax(0,1.35fr) .55fr .85fr .63fr minmax(0,2fr);width:100%;gap:0;padding-inline:4px;text-align:left}
+.ev-columns span{min-height:31px;overflow-wrap:anywhere;border-right:1px solid #dce3ee;padding:4px 9px}
+.ev-columns span:last-child{border-right:none}
+.ev-columns span i{height:7px;background:linear-gradient(90deg,#f9973e 6%,#b09adb 6% 25%,#5ec793 25% 68%,#3888c8 68%)}
+.ev-columns span svg{color:#3276a6}
+.ev-columns.ev-red{color:#be2719}
+.ev-network div.ev-columns{background:#f9fafc;border-bottom:1px solid #dce3ee}
+.ev-network div.ev-columns span{min-height:24px;color:#405872;font-size:11.5px}
+.ev-summary{margin-top:auto;border-top:1px solid #dce3ee;padding:5px 13px;color:#485975;font-size:11px}
+.ev-edge .ev-heading{background:#f4f6fa;padding:4px 8px;color:#26405c;font-weight:600}
+.ev-edge .ev-headers button{padding-block:3px}
+.ev-headers b{font-weight:400}
+.ev-docked .beacon-site{min-height:0}
+.ev-docked .beacon-body{padding:14px 0 20px}
+.ev-docked .beacon-body h3{font-size:clamp(22px,5.5cqw,36px)}
+.ev-docked .beacon-body p{display:none}
+.ev-docked .beacon-body .beacon-cta{margin-top:12px;font-size:11px;padding:7px 10px}
+.ev-docked .beacon-space{padding-top:9px}
+.ev-docked .beacon-menu{font-size:11px;text-shadow:0 1px 3px #06122e}
+.ev-docked .beacon-space .beacon-planet{mask-image:linear-gradient(0deg,black 62%,#0004 78%,transparent)}
+.ev-docked .beacon-menu .beacon-logo{font-size:16px}
+.ev-docked .beacon-planet{max-width:430px}
+.ev-edge.ev-hint [data-setup-target=true],.ev-edge.ev-hint .ev-address.ev-enter{position:relative;z-index:1;outline:2px solid #3b6b08;outline-offset:-2px;box-shadow:0 0 0 3px #c1ff52,0 0 16px #a2ff405e}
+.ev-edge.ev-hint .ev-address.ev-enter :is(button,input){outline:none;box-shadow:none}
+.ev-edge.ev-hint .ev-address.ev-enter button{background:#d7fc9d;color:#18230e}
+@container desktop (max-width:645px){
+  .ev-bar>svg,.ev-edge .ev-address span,.ev-edge .ev-tools>span,.ev-edge .ev-columns span:nth-child(5){display:none}
+  .ev-edge .ev-network .ev-columns{grid-template-columns:minmax(0,1fr) 60px 84px 68px}
+  .ev-edge .ev-title{gap:10px}
+  .ev-edge .ev-tools{gap:9px}
+  .ev-edge .ev-address input{font-size:14px}
+}
+@container desktop (max-width:440px){
+  .ev-edge .ev-bar{padding-inline:5px;gap:0}
+  .ev-edge .ev-title{padding-inline:7px}
+  .ev-edge .ev-title>svg:nth-last-child(2),.ev-edge .ev-title>svg:nth-last-child(3),.ev-columns span svg,.ev-edge .ev-columns span:nth-child(4){display:none}
+  .ev-edge .ev-title>div{width:62%}
+  .ev-edge .ev-address{padding-left:7px;margin-inline:3px;gap:2px}
+  .ev-edge .ev-address input{font-size:16px}
+  .ev-edge .ev-address input:not(:focus){font-size:12px}
+  .ev-edge .ev-bar button.ev-inspect{font-size:0;gap:0}
+  .ev-edge .ev-network .ev-columns{grid-template-columns:minmax(0,1fr) 52px 79px}
+  .ev-network .ev-columns span{padding-inline:5px}
+  .ev-edge .ev-headers button,.ev-edge .ev-iis-error button{grid-template-columns:93px minmax(0,1fr);padding-inline:5px;font-size:11.5px}
+  .ev-iis-error{padding:8px 3%}
+  .ev-iis-error strong{margin-bottom:4px}
+  .ev-edge .ev-iis-error>div{padding:4px 6px}
+  .ev-docked .beacon-body .beacon-cta{display:none}
+}

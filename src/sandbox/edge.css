@@ -1,0 +1,87 @@
+.edge-app {
+  container-type:inline-size;display:flex;flex-direction:column;
+  width:100%;height:100%;min-height:0;min-width:0;background:white;
+  color:#16283e;line-height:1.45;--eborder:#d6e0ea;--eblue:#066acb
+}
+.edge-app button {display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;color:inherit}
+.edge-app button:not(:disabled):hover {background-color:#0c346911}
+.edge-app button:focus-visible,.edge-app summary:focus-visible {outline:2px solid var(--eblue);outline-offset:-2px}
+.edge-toolbar,.edge-status,.edge-tools-head,.edge-actions,.edge-controls {display:flex;align-items:center;gap:4px}
+.edge-toolbar {padding:6px;background:#f8fafc;border-bottom:1px solid var(--eborder)}
+.edge-toolbar button,.edge-tools-head button {width:30px;height:30px}
+.edge-toolbar form {
+  display:flex;align-items:center;flex:1;min-width:0;height:32px;gap:8px;padding:0 3px 0 10px;
+  border-radius:18px;border:1px solid #dbe2e8;background:white;color:#617282;margin-inline:4px
+}
+.edge-toolbar form:focus-within {border-color:var(--eblue);box-shadow:0 0 0 1px var(--eblue)}
+.edge-toolbar input {flex:1;min-width:0;border:none;background:transparent;outline:none;color:#182331;padding:0;font-size:13px}
+.edge-toolbar form button {border-radius:50%;width:26px;height:26px}
+.edge-body {display:flex;flex:1;min-height:0;position:relative}
+.edge-content,.edge-details {flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text}
+.edge-preview {contain:content;isolation:isolate;min-height:100%;padding:8px;font:16px/1.42 'Segoe UI',Arial,sans-serif;color:#151618}
+.edge-text {padding:16px;white-space:pre-wrap}
+.edge-start {
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:20px;padding:clamp(24px,5cqw,48px) 16px;
+  background:radial-gradient(ellipse at 4% -40%,#75eadd99,transparent 59%),
+    radial-gradient(ellipse at 90% 120%,#8fd1fa77,transparent 70%),
+    linear-gradient(111deg,#e2f4ff,#e9efff 50%,#e9f5ff)
+}
+.edge-start-head {display:flex;align-items:center;flex-direction:column;gap:8px;color:#435c74;font-size:14px}
+.edge-start-head strong,.edge-heading {font-size:clamp(22px,4.2cqw,32px);font-weight:600;letter-spacing:-.04em;color:#162d49;line-height:1.2}
+.edge-orb {color:white;width:58px;height:58px;background:linear-gradient(148deg,#11c5c3 8%,#029ce3 49%,#364ebc 88%);border-radius:45% 48% 56% 40%;display:grid;place-items:center;box-shadow:inset 0 2px 9px #fff6,0 8px 30px #0054b330;margin-bottom:7px}
+.edge-sitelist {display:flex;flex-direction:column;width:min(420px,100%);gap:8px}
+.edge-sitelist button {padding:12px 16px;gap:12px;background:#ffffffdb;border:1px solid #fff;box-shadow:0 3px 12px #3771af10;border-radius:12px;text-align:left}
+.edge-app .edge-sitelist button:hover {background:white;box-shadow:0 5px 18px #3771af20;transform:translateY(-1px)}
+.edge-dot {width:8px;height:8px;border-radius:50%;background:#d66d26;flex:none}
+.edge-dot[data-online=true] {background:#13a879;box-shadow:0 0 0 4px #13a87912}
+.edge-sitelist button>span:nth-child(2) {flex:1;display:grid;min-width:0}
+.edge-sitelist b {font-weight:600}
+.edge-sitelist button span span,.edge-state {color:#536478;font-size:12px}
+.edge-app .edge-secondary,.edge-app .edge-primary {font-size:13px;padding:6px 12px;border:1px solid #bbcde0;background:#ffffffaf;color:#034e90}
+.edge-app .edge-primary {background:var(--eblue);color:white;border-color:transparent}
+.edge-app .edge-primary:hover {background:#0557a3}
+.edge-fault {padding:clamp(20px,6cqw,55px);display:grid;gap:14px;max-width:620px;margin:0 auto}
+.edge-fault>svg {color:#43719c}
+.edge-hint {color:#476076}
+.edge-actions {gap:8px;flex-wrap:wrap}
+.edge-status {padding:4px 8px;gap:8px;border-top:1px solid var(--eborder);font-size:12px;color:#445b76;background:#f8fafc}
+.edge-status [role=status] {display:flex;align-items:center;gap:6px;min-width:0;color:#ab420a}
+.edge-status [role=status] b {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.edge-status [data-ok=true] {color:#007862}
+.edge-status button {flex:none;padding:5px 8px;gap:4px}
+.edge-status button:first-of-type {margin-left:auto}
+.edge-status button[aria-pressed=true] {background:#daeafb;color:#00519a}
+.edge-duration {white-space:nowrap;color:#536478}
+.edge-tools {display:flex;flex-direction:column;width:clamp(260px,40cqw,390px);border-left:1px solid var(--eborder);background:#fbfcfe;font-size:13px}
+.edge-tools-head {border-bottom:1px solid var(--eborder);padding:3px 6px 3px 12px;gap:8px;background:white}
+.edge-tools-head button {margin-left:auto}
+.edge-details {display:flex;flex-direction:column;gap:6px;padding:12px}
+.edge-details>* {flex:none}
+.edge-controls {gap:6px;flex-wrap:wrap}
+.edge-controls label {display:flex;align-items:center;gap:4px;font-size:12px}
+.edge-controls input[type=checkbox] {width:15px;height:15px;margin:0;accent-color:var(--eblue)}
+.edge-explain {margin:2px 0 7px;color:#52647a;font-size:12px}
+.edge-tools .edge-locate {justify-content:flex-start;gap:6px;text-align:left;color:#0557a3;overflow-wrap:anywhere;padding:4px}
+.edge-tools .edge-locate svg:last-child {margin-left:auto}
+.edge-headings {margin-top:6px;font-size:13px;font-weight:600}
+.edge-tools details {border:1px solid var(--eborder);border-radius:6px;background:white;padding:5px 8px}
+.edge-tools summary {cursor:pointer;color:#17436d}
+.edge-tools summary span {float:right;font-size:11px;color:#58697b}
+.edge-tools summary[data-error=true] {color:#ad430c}
+.edge-tools details[open] summary {margin-bottom:6px}
+.edge-tools pre {font:12px/1.5 var(--mono);white-space:pre-wrap;background:#eaf2fb;padding:7px;border-radius:6px}
+@container (max-width:580px) {
+  .edge-tools {position:absolute;inset:0;width:100%;border:0}
+  .edge-body[data-inspect=true] .edge-content {visibility:hidden}
+}
+@container (max-width:420px) {
+  .edge-toolbar {gap:1px;padding:5px 2px}
+  .edge-toolbar button {width:26px}
+  .edge-toolbar form {gap:3px;margin-inline:2px;padding-left:6px}
+  .edge-toolbar form>svg,.edge-duration,.edge-state,.edge-status button span {display:none}
+  .edge-status {gap:4px}
+  .edge-start {gap:14px;padding-block:20px}
+  .edge-start-head {font-size:13px}
+  .edge-orb {width:43px;height:43px}
+}
