@@ -1,5 +1,17 @@
 # IIS Mastery release notes
 
+## 1.2.0 · 2026-12-14
+
+### Added
+
+- Drag a simulated file from File Explorer or the desktop to Edge, its taskbar icon or its desktop shortcut. A drop target shows the filename. **Preview in Edge** also works on small screens.
+- Local previews support static HTML, linked stylesheets, relative links and plain text. Save changes in Notepad and refresh Edge. Choose **Open via IIS** on a published file to send a request and inspect the server response.
+- Browser checks cover drag and drop in both builds, file edits, mobile actions and a round trip between a local preview and an IIS site. The repeated navigation check now includes a local preview.
+
+### Compatibility
+
+Existing progress and virtual disks use the same storage format. Previews read the simulated C: drive only and work with IIS turned off.
+
 ## 1.1.0 · 2026-12-14
 
 ### Added
