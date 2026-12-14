@@ -1,5 +1,17 @@
 # IIS Mastery release notes
 
+## 1.5.0 · 2026-12-14
+
+### Added
+
+- Choose **Restart guided path** on the Windows Playground map to return to step 1. The confirmation shows how many steps you have completed. **Cancel** or **Escape** keeps your progress and the selected map preview.
+- A confirmed restart minimizes open windows and picks an unused project name. Files, existing sites, IIS settings, practice tasks and course progress stay intact.
+- Browser checks cover cancellation, keyboard focus, a completed path, an unsaved Notepad draft, reloading and restarting on a phone while Server Manager is already open.
+
+### Compatibility
+
+Existing saves still work. Restart affects only the guided path on WEB01. The separate **Reset playground** action still replaces the simulated machine.
+
 ## 1.4.0 · 2026-12-14
 
 ### Added
