@@ -4,6 +4,8 @@
   "description": "Interactive offline IIS course",
   "scripts": {
     "test": "node --test qa/*.test.js",
+    "test:launch": "node qa/launch.mjs",
+    "verify": "npm run build && npm test && npm run test:launch",
     "dev": "vite",
     "build": "vite build && node scripts/standalone.mjs",
     "preview": "vite preview",
