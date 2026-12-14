@@ -1,5 +1,18 @@
 # IIS Mastery release notes
 
+## 1.7.0 · 2026-12-14
+
+### Added
+
+- The bottom quarter of each lesson and deep dive gradually brightens as you scroll. GSAP Observer follows the viewport and keeps the last lines fully visible at the end of the page.
+- Select a marker on the progress line to jump directly to its section. Hover or focus to preview the heading.
+- Optional auto-scroll uses GSAP ScrollToPlugin with four reading speeds. It pauses for manual interaction and stops at the knowledge check.
+- Chrome tests measure rendered text at three heights on desktop and phone layouts. They also check manual takeover, motion settings and repeated navigation during active scrolling.
+
+### Compatibility
+
+Both editions include GSAP locally. The fade and auto-scroll are disabled with reduced motion, forced colors or the profile animation switch. Existing saved progress and XP are unchanged.
+
 ## 1.6.0 · 2026-12-14
 
 ### Added
