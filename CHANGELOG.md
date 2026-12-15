@@ -1,5 +1,17 @@
 # IIS Mastery release notes
 
+## 1.8.1 · 2026-12-15
+
+### Fixed
+
+- Step 11 now shows the certificate option actually available for the project host. The guide distinguishes issuing a certificate from selecting an existing one.
+- If HTTPS replaced HTTP, the guide highlights Add and restores the original HTTP address through learner input. Editing the existing HTTPS binding prompts the learner to cancel. Progress and the existing certificate are preserved.
+- The live checks and map follow the current repair. Guidance also covers a mistyped site name, folder conflicts, missing SNI, duplicate HTTPS rows, W3C fields and the compact Actions menu.
+
+### Verification
+
+Chrome walkthroughs use the visible controls for all 24 steps on desktop and phone layouts. Saved-state tests exercise HTTP restoration, certificate reuse, SNI, duplicate bindings, reload and site name repair in isolated browser profiles.
+
 ## 1.8.0 · 2026-12-14
 
 ### Added
