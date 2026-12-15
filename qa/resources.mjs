@@ -57,6 +57,9 @@ try{
     await loc('.desk-shortcuts').waitFor()
     await loc('.hosting-toggle').click()
     await loc('.hosting-map .hg-cta').click()
+    const hints=page.getByRole('switch',{name:'Guide me'})
+    if(await hints.getAttribute('aria-checked')==='false')await hints.click()
+    await loc('[data-guided-target]').waitFor()
     await loc('.hg-mini button').last().click()
     await loc('.hosting-map button[aria-label="Close map"]').click()
     await page.evaluate(async()=>{

@@ -20,6 +20,12 @@ async function exercise(reducedMotion){
   const percent=async()=>Number((await toolbar.innerText()).match(/(\d+)%/)?.[1])
   const ready=()=>page.locator('#sl-launch').waitFor({state:'hidden'})
   const step=id=>page.locator('.hosting-guide[data-step="'+id+'"]').waitFor()
+  async function spotlight(running){
+    await page.locator('[data-guided-target]').waitFor()
+    const pulse=await page.locator('.gm-focus').evaluate(el=>el.getAnimations({subtree:true})
+      .some(a=>a.animationName==='gm-pulse'&&a.playState==='running'))
+    assert.equal(pulse,running,'Unexpected Guide me motion')
+  }
   async function ambient(running){
     // Query the subtree to include the badge and station's animated pseudo-elements.
     const active=await guide.evaluate(node=>{
@@ -48,6 +54,8 @@ async function exercise(reducedMotion){
     await toolbar.click()
     await page.locator('.hosting-map').getByRole('button',{name:'Start guide',exact:true}).click()
     await step('server')
+    await guide.getByRole('switch',{name:'Guide me'}).click()
+    await spotlight(reducedMotion==='no-preference')
     assert.equal(await reward.count(),0)
     assert.equal(await percent(),0)
     await button('Open Server Manager').click()
@@ -81,6 +89,7 @@ async function exercise(reducedMotion){
     assert.equal(await percent(),second)
     assert.equal(await reward.count(),0,'Reloading should not replay a past reward')
     await ambient(animate)
+    await spotlight(animate)
     await button('View path').click()
     const map=page.locator('.hosting-map[open]')
     await map.waitFor()
@@ -115,6 +124,7 @@ async function exercise(reducedMotion){
       await page.reload()
       await ready()
       await step('server')
+      await spotlight(false)
       await ambient(false)
     }
     assert.deepEqual(errors,[])

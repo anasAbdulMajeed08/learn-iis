@@ -9,7 +9,11 @@ const url=process.env.BASE||new URL('../IIS Mastery.html',import.meta.url).href
 const browser=await chromium.launch({channel:'chrome'})
 const errors=[]
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true})
-const marked=async control=>assert.equal(await control.getAttribute('data-next'),'true','Missing guide highlight for '+control)
+const marked=async control=>{
+  assert.equal(await control.getAttribute('data-next'),'true','Missing guide highlight for '+control)
+  await control.and(control.page().locator('[data-guided-target]')).waitFor()
+  await control.page().locator('#guide-me-tip').waitFor()
+}
 
 // Recreate saved WEB01 configurations without touching the learner's profile.
 // From here on, only the actual Windows Playground controls can advance a step.
@@ -72,6 +76,7 @@ async function resume({variant=1,mode,position=10}){
   try{
     await page.goto(url+'#/sandbox')
     await guide.locator('.hg-lines').waitFor()
+    await guide.getByRole('switch',{name:'Guide me'}).click()
     const text=await guide.locator('.hg-lines').innerText()
     assert.doesNotMatch(text,/Issue lab certificate/)
     if(mode==='rename'){
@@ -133,6 +138,9 @@ async function resume({variant=1,mode,position=10}){
       await field('Require Server Name Indication').check()
       await certificate.selectOption({label:'localhost'})
       await marked(certificate)
+      const hint=await page.locator('#guide-me-tip').innerText()
+      assert.doesNotMatch(hint,/Issue lab certificate/)
+      assert.ok(hint.includes(host),hint)
       await guide.locator('.hg-feedback[data-ready=false]').getByText('Select '+host).waitFor()
       await certificate.selectOption({label:host})
       assert.doesNotMatch(await certificate.textContent(),/Issue lab certificate/)

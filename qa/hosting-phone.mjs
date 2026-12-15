@@ -46,6 +46,12 @@ try{
   await page.goto(url+'#/sandbox')
   await tap('Guided path',page.locator('.desk-bar'))
   await tap('Start guide',page.locator('.hosting-map'))
+  const toggle=guide.getByRole('switch',{name:'Guide me'})
+  await toggle.tap()
+  await guide.locator('.hg-collapse[aria-expanded=false]').waitFor()
+  await page.locator('.desk-launchers [data-id=server][data-guided-target]').waitFor()
+  const taskbarHint=await page.locator('.gm-tip').boundingBox()
+  assert.ok(taskbarHint.y+taskbarHint.height<=(await guide.boundingBox()).y,'Taskbar tip covers the folded guide')
   await step('server','server')
   await request('localhost','200 OK')
   for(const [id,command] of [['services','Get-Service'],['sites','Get-Website']]){
@@ -54,6 +60,7 @@ try{
     await field('PowerShell command').press('Enter')
   }
   await step('folder','explorer')
+  await front.locator('[aria-label="New folder"][data-guided-target]').waitFor()
   await tap('New folder')
   await field('Folder name').fill('Orbit')
   await tap('Create')
@@ -110,6 +117,9 @@ try{
   await request('recovery','200 OK')
   for(const review of reviews){
     await step(review.id)
+    await guide.locator('.hg-review p[data-guided-target]').waitFor()
+    const tip=await page.locator('.gm-tip').boundingBox()
+    assert.ok(tip.y+tip.height<=(await guide.locator('.hg-review button').first().boundingBox()).y)
     await guide.getByText(review.options[review.answer],{exact:true}).tap()
   }
   await step('complete')
