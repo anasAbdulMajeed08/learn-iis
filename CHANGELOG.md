@@ -1,5 +1,21 @@
 # IIS Mastery release notes
 
+## 1.9.0 · 2026-12-15
+
+### Added
+
+- Turn on **Guide me** in the Windows Playground guided path to highlight the next control. Tips explain the action and follow changes to the foreground app, forms and simulated server.
+- **Find next move** scrolls to the control and brings it into focus. Dismiss a tip with **×** or **Escape**. The three launch questions offer guidance without revealing an answer.
+- The switch stays available when the panel is folded. Reduced motion keeps the outline and descriptions while turning off the pulse and light trail.
+
+### Compatibility
+
+Existing WEB01 saves start with the switch off. The playground stores your selection alongside its local state. Pausing the path hides guidance, and resetting the playground clears the preference.
+
+### Verification
+
+The Chrome walkthrough checks 87 targets across 24 steps, including a moved window, keyboard focus, compact IIS panels and certificate issuance. Additional tests cover touch layouts, saved binding repairs, motion settings and cleanup after leaving the desktop.
+
 ## 1.8.1 · 2026-12-15
 
 ### Fixed
