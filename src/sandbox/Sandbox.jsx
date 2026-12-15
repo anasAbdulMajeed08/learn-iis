@@ -5,7 +5,7 @@ import {AppIcon,RecycleBinShortcut} from './Icons'
 import {desktopPath,drive,sitesPath,basename,findEntry,isFolder,listDir} from './disk.js'
 import {loadMachine,newMachine,updateMachine,machineKey} from './machine.js'
 import {useFileDrop} from './useFileDrop.js'
-import {advanceHosting,hostingContext,hostingSteps,startHosting} from './hosting.js'
+import {advanceHosting,hostingGuide,hostingSteps,startHosting} from './hosting.js'
 import {HostingButton,HostingGuide,HostingMap} from './HostingGuide'
 import {Practice} from './Practice'
 import './desktop.css'
@@ -121,8 +121,8 @@ export default function Sandbox({leave}){
   const menuAt=useRef({})
   const guiding=!!machine.hosting?.active
   const step=guiding&&hostingSteps[machine.hosting.position]
-  const guide=step?{...hostingContext(machine),id:step.id}:null
-  const nextApp=step?.id==='file'&&!guide.page?'explorer':step?.app
+  const guide=step?hostingGuide(machine,step):null
+  const nextApp=guide&&guide.action!==guide.id?'iis':step?.id==='file'&&(!guide.page||isFolder(guide.page))?'explorer':step?.app
   const wide=window.innerWidth>=1080&&window.innerHeight>=610
   const guideOpen=expanded??wide
   const practice=!guiding&&machine.practice&&size.width>=840&&size.height>=420

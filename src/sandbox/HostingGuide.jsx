@@ -94,7 +94,7 @@ function Tracking({position,reward,peek,checks}){
   return <div className="hg-feedback" data-ready={!!checks?.ready&&!preview} data-peek={!!preview}>
     <span hidden={!!awarding} className="hg-reading" style={preview?{'--tone':stages[peek].color}:undefined}>
       {preview?<Map size={14}/>:checks?.ready||!checks&&last?<CheckCircle2 size={14}/>:<Activity size={14}/>}
-      <span>{text}</span>
+      <span title={text}>{text}</span>
     </span>
     {reward&&<div hidden={!awarding} className="hg-reward" key={position} data-kind={reward.kind} aria-hidden="true"
       style={{'--accent':stages[currentStage(reward.from)].color}}>
@@ -167,15 +167,14 @@ function Finish({api,pause}){
   </div>
 }
 
-function StepBody({api,step,position,launch,active,checks}){
-  const task=step.review?null:hostingTask(api,step)
+function StepBody({api,step,position,launch,active,checks,task}){
   const problem=task&&troubleshooting(api,step)
   const previous=steps[position-1]
   const app=task?.launch[0]
   return <>
-    <div className="hg-inner">
+    <div className="hg-inner" key={task?.repair||'normal'}>
       <div className="hg-eyebrow">Step {two(position+1)} / {steps.length}</div>
-      <h2>{step.title}</h2>
+      <h2>{task?.repair||step.title}</h2>
       {task&&<div className="hg-tool"><span data-on={app===active}/>{appLabels[app]}{app===active?' · Active':''}</div>}
       {step.review?<Review review={step.review} signal={api.signal}/>:<>
         <Instructions task={task}/>
@@ -200,6 +199,8 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
   const reward=useReward(position)
   const [peek,setPeek]=useState(null)
   const step=steps[position]
+  const task=step&&!step.review?hostingTask(api,step):null
+  const title=task?.repair||step?.title||'Path complete'
   const stage=currentStage(position)
   const complete=!step
   const tone=stages[stage].color
@@ -207,7 +208,7 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
     aria-label="Live hosting guide" style={{'--tone':tone}}>
     <div className="hg-head">
       <button className="hg-collapse" aria-expanded={expanded} onClick={expand} title={expanded?'Collapse guide':'Expand guide'}>
-        <Route size={18}/><b>{expanded?'Guided path':step?.title||'Path complete'}</b>
+        <Route size={18}/><b>{expanded?'Guided path':title}</b>
         {expanded?<ChevronDown size={15}/>:<ChevronUp size={15}/>}
       </button>
       <button onClick={()=>view(stage)} aria-label="View path" title="View path"><Map size={16}/><span>View path</span></button>
@@ -221,9 +222,9 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
       <Progress position={position}/>
       <Tracking position={position} reward={reward} peek={peek} checks={checks}/>
     </div>
-    <div className="hg-sr" role="status">{position} of {steps.length} steps complete. {step?.title||'Path complete'}.</div>
+    <div className="hg-sr" role="status">{position} of {steps.length} steps complete. {title}.</div>
     <div className="hg-sr" role="status">{checks?.message}</div>
-    {expanded&&(step?<StepBody key={step.id} api={api} step={step} position={position} active={active} launch={launch} checks={checks}/>:
+    {expanded&&(step?<StepBody key={step.id} task={task} api={api} step={step} position={position} active={active} launch={launch} checks={checks}/>:
       <Finish api={api} pause={pause}/>)}
   </aside>
 }
@@ -268,6 +269,7 @@ export function HostingMap({api,initial,close,resume,restart}){
   const step=steps[index]
   const display=api.hosting?api:{...api,hosting:startHosting(api)}
   const task=!step.review&&hostingTask(display,step)
+  const currentTask=index===position?task:!complete&&!steps[position].review&&hostingTask(display,steps[position])
   function pick(i){
     setSelected(i)
     setIndex(i===here?Math.min(position,steps.length-1):steps.findIndex(s=>s.stage===i))
@@ -298,14 +300,14 @@ export function HostingMap({api,initial,close,resume,restart}){
               const i=steps.indexOf(s)
               return <button key={s.id} onClick={()=>setIndex(i)} aria-pressed={i===index} aria-current={i===position?'step':undefined}>
                 {i<position?<CheckCircle2 size={15}/>:<span>{two(i+1)}</span>}
-                {s.title}{i===position?<MapPin size={14}/>:<ArrowRight size={14}/>}
+                {i===position&&currentTask?.repair||s.title}{i===position?<MapPin size={14}/>:<ArrowRight size={14}/>}
               </button>
             })}
           </div>
         </div>
         <div className="hg-preview">
           <div className="hg-eyebrow">{index===position?'Current step':index<position?'Verified':'Step preview'} <i/> {two(index+1)}</div>
-          <h3>{step.title}</h3>
+          <h3>{task?.repair||step.title}</h3>
           {task?<><Instructions task={task}/><div className="hg-preview-goal"><LocateFixed size={15}/>{task.goal}</div>
           {task.values.length>0&&<code>{task.values.map(v=>v.join(' · ')).join('\n')}</code>}</>:
             <p>{index<position?step.review.explain:step.review.question}</p>}

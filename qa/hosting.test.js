@@ -2,8 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blankBinding,newSite,newPool,replaceByName} from '../src/manager/engine.js'
 import {mkdir,writeFile} from '../src/sandbox/disk.js'
-import {addressChecks,advanceHosting,hostingContext,hostingSteps,startHosting} from '../src/sandbox/hosting.js'
+import {addressChecks,advanceHosting,hostingContext,hostingGuide,hostingSteps,startHosting} from '../src/sandbox/hosting.js'
 import {decodeMachine,newMachine,updateMachine} from '../src/sandbox/machine.js'
+import {hostingTask} from '../src/sandbox/hostingTasks.js'
 import {reviews} from '../src/sandbox/releaseReview.js'
 import {visit} from '../src/sandbox/serve.js'
 
@@ -148,4 +149,60 @@ test('Checking an Edge draft accepts the same Orbit URLs as a request without vi
   assert.deepEqual(check('http','https://orbit.test:8082'),[false])
   assert.equal(check('inspect',http),null)
   assert.deepEqual(world,before)
+})
+
+function projectAt(id){
+  const m=newMachine()
+  m.hosting={active:true,position:hostingSteps.findIndex(step=>step.id===id),variant:1}
+  m.entries=writeFile(mkdir(m.entries,root),file,'<h1>Orbit</h1>')
+  m.world.pools.push(newPool('Orbit'))
+  m.world.sites.push(newSite('Orbit',root,binding))
+  return m
+}
+
+test('A missing HTTP binding requires repair before later evidence can be credited',()=>{
+  const m=projectAt('https')
+  const step=hostingSteps[m.hosting.position]
+  const site=m.world.sites.at(-1)
+  site.bindings=[secure]
+  m.world.certs=[binding.host]
+  assert.equal(addressChecks({world:m.world,guide:hostingGuide(m,step)},https),null)
+  assert.equal(current(request(m,https)),'https')
+  assert.equal(hostingTask(m,step).repair,'Restore the HTTP binding')
+  site.bindings.push(binding)
+  assert.deepEqual(addressChecks({world:m.world,guide:hostingGuide(m,step)},https),[true])
+  assert.equal(current(request(m,https)),'ssl')
+  m.hosting.position=hostingSteps.findIndex(s=>s.id==='logging')
+  site.settings={logFormat:'W3C',logFields:['time-taken','sc-status']}
+  site.bindings=[binding,{...secure,sni:false}]
+  assert.equal(current(advanceHosting(m)),'logging')
+  site.bindings=[binding,secure]
+  assert.equal(current(advanceHosting(m)),'compress')
+})
+
+test('The live repair and the map distinguish new, existing and pre-issued certificates',()=>{
+  const m=projectAt('tls')
+  const instructions=()=>hostingTask(m,hostingSteps[m.hosting.position]).lines.join(' ')
+  assert.match(instructions(),/Issue lab certificate for orbit\.test/)
+  m.world.certs=['orbit.test']
+  assert.doesNotMatch(instructions(),/Issue lab certificate/)
+  assert.match(instructions(),/Add…/)
+  m.world.sites.at(-1).bindings.push({...secure,cert:'localhost'})
+  assert.match(instructions(),/Edit…/)
+  assert.match(instructions(),/All Unassigned/)
+  m.world.sites.at(-1).bindings=[secure]
+  assert.match(instructions(),/Keep the HTTPS binding/)
+  assert.doesNotMatch(instructions(),/SSL certificate|Edit…/)
+})
+
+test('Conflicting file and folder names have a reachable rename path',()=>{
+  const m=projectAt('folder')
+  m.entries=writeFile(newMachine().entries,root,'keep this file')
+  const task=()=>hostingTask(m,hostingSteps[m.hosting.position])
+  assert.match(task().lines[0],/Rename/)
+  assert.deepEqual(task().launch,['explorer','C:\\Sites'])
+  m.entries=mkdir(mkdir(newMachine().entries,root),file)
+  m.hosting.position++
+  assert.match(task().lines[0],/Rename/)
+  assert.deepEqual(task().launch,['explorer',root])
 })

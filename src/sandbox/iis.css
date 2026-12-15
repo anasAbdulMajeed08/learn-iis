@@ -129,6 +129,7 @@
 .sb-iis .im-folder-list {max-height:140px;border:1px solid #bdd4ea;border-radius:4px;padding:4px}
 .sb-iis .im-folder-list button {width:100%}
 .sb-iis .im-endpoint {display:grid;gap:8px;grid-template-columns:minmax(76px,1fr) minmax(137px,1.8fr) minmax(70px,1fr)}
+.sb-iis .im-form .im-cert-hint {padding:7px 9px;background:#edf6ff;color:#164e80;border-left:3px solid #228adc;overflow-wrap:anywhere}
 .sb-iis .im-check {display:flex;align-items:center;gap:8px;cursor:pointer}
 .sb-iis .im-check input[type=checkbox] {width:16px;height:16px;accent-color:#006cba;flex-shrink:0;margin:0}
 .sb-iis .im-content>.im-check {margin:14px 0}

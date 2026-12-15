@@ -2,7 +2,8 @@ import {useEffect, useRef, useState} from 'react'
 import {useGuideChecks,bindingChecks} from './useGuideChecks.js'
 import {ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, FolderOpen, Globe2, LayoutGrid,
   Network, Play, Plus, RefreshCw, Search, Settings2, Square, SquarePen, Trash2, X} from 'lucide-react'
-import {address, blankBinding, catalog, certs, config, loopback, newPool, newSite, pools, replaceByName,
+import {certificateChoice,certificates} from './hosting.js'
+import {address, blankBinding, catalog, config, loopback, newPool, newSite, pools, replaceByName,
   server, sites, validateBinding} from '../manager/engine.js'
 import {FeatureIcon} from '../manager/Workspace.jsx'
 import {basename, findEntry, isFolder, listDir} from './disk.js'
@@ -26,7 +27,6 @@ const collections = {
 }
 const compare = (a,b) => a.toLowerCase() === b.toLowerCase()
 const status = item => item.running ? 'Started' : 'Stopped'
-const certificates = world => [...new Set([...certs, 'localhost', ...(world.certs || [])])]
 const countLabel = (items, noun) => items.length+' '+noun+(items.length===1?'':'s')
 const emptyBinding = {...blankBinding, ip:'*', port:'80'}
 const selected = (list, name) => list.find(item => item.name === name)
@@ -49,29 +49,34 @@ function CheckBox({label, checked, onChange, ...props}){
   return <label className="im-check" data-option={label}><input type="checkbox" checked={checked}
     onChange={e=>onChange(e.target.checked)} {...props}/>{label}</label>
 }
-function BindingFields({binding:b, update, world}){
+function BindingFields({binding:b, update, world, focus, expectedHost}){
   const names = certificates(world)
   const host = b.host.trim().toLowerCase()
+  const choice=certificateChoice(world,host)
   return <fieldset><legend>Binding</legend>
     <div className="im-endpoint">
-      <label>Type<select value={b.type} onChange={e=>{
+      <label>Type<select data-next={focus==='type'} value={b.type} onChange={e=>{
         const type=e.target.value
         update({type, port:['80','443'].includes(b.port) ? type==='https'?'443':'80' : b.port,
           sni:type==='https' && !!host, cert:''})
       }}><option>http</option><option>https</option></select></label>
       <label>IP address<select value={b.ip} onChange={e=>update({ip:e.target.value})}>
         <option value="*">All Unassigned</option><option>{loopback}</option></select></label>
-      <label>Port<input value={b.port} required inputMode="numeric" maxLength={5} onChange={e=>update({port:e.target.value})}/></label>
+      <label>Port<input data-next={focus==='port'} value={b.port} required inputMode="numeric" maxLength={5} onChange={e=>update({port:e.target.value})}/></label>
     </div>
-    <label>Host name<input maxLength={253} placeholder="optional, e.g. portal.test" value={b.host}
+    <label>Host name<input data-next={focus==='host'} maxLength={253} placeholder="optional, e.g. portal.test" value={b.host}
       onChange={e=>update({host:e.target.value,cert:b.cert===':new'?'':b.cert})}/></label>
     {b.type==='https' && <>
-      <CheckBox label="Require Server Name Indication" checked={b.sni} onChange={sni=>update({sni})}/>
-      <label>SSL certificate<select value={b.cert} onChange={e=>update({cert:e.target.value})}>
+      <CheckBox label="Require Server Name Indication" data-next={focus==='sni'} checked={b.sni} onChange={sni=>update({sni})}/>
+      <label>SSL certificate<select data-next={focus==='cert'} value={b.cert} onChange={e=>update({cert:e.target.value})}>
         <option value="">Select a certificate</option>
-        {host && !names.includes(host) && <option value=":new">Issue lab certificate for {host}</option>}
+        {choice?.value===':new'&&<option value={choice.value}>{choice.label}</option>}
         {names.map(name=><option key={name}>{name}</option>)}
       </select></label>
+      <p className="im-cert-hint" role="status">{expectedHost&&host!==expectedHost?'Enter '+expectedHost+' as the host name to see its certificate option.':
+        !choice?'Enter a host name to see its certificate options.':
+        choice.value===':new'?(b.cert===':new'?'Click OK to issue the lab certificate for '+host+'.':'Choose “'+choice.label+'” to create a matching certificate.'):
+        b.cert===host?'Using the existing certificate for '+host+'.':'A certificate already exists for '+host+'. Select “'+host+'” above.'}</p>
     </>}
     <p>Named bindings get a local DNS record in this simulation. Use a different port or host name for each site.</p>
   </fieldset>
@@ -92,7 +97,8 @@ function Dialog({dialog, ctx, close}){
   const [b, setBinding] = useState(binding || emptyBinding)
   const [values, setValues] = useState(()=>key && index!=null ? [cfg[key][index]].flat() : [])
   const displayName = name.trim()
-  useGuideChecks(api,'iis',bindingChecks(api,dialog,site,{name:displayName,path,poolName,start,binding:b}))
+  const checks=bindingChecks(api,dialog,site,{name:displayName,path,poolName,start,binding:b})
+  useGuideChecks(api,'iis',checks)
   const existingPool = w.pools.find(item=>compare(item.name, displayName))
   const confirm = kind.startsWith('remove')
   const siteDialog=kind==='addSite'||kind==='site'
@@ -236,7 +242,8 @@ function Dialog({dialog, ctx, close}){
           <p>Choose Integrated for most sites. The request trace shows the selected pipeline. This lab serves static content.</p>
           {!adding&&<p>Saving releases the current worker. The next request starts a new one.</p>}
         </>}
-        {(kind==='binding'||kind==='addSite')&&<BindingFields binding={b} world={w}
+        {(kind==='binding'||kind==='addSite')&&<BindingFields binding={b} world={w} focus={checks?.focus}
+          expectedHost={checks&&api.guide.action==='tls'&&checks.focus!=='cancel'?api.guide.host:null}
           update={delta=>setBinding({...b,...delta})}/>}
         {(siteDialog||poolDialog)&&adding&&<CheckBox label={siteDialog?'Start Website immediately':'Start application pool immediately'}
           checked={start} onChange={setStart}/>}
@@ -251,10 +258,11 @@ function Dialog({dialog, ctx, close}){
         {kind==='removeBinding'&&<p>Remove <b>{address(binding)}</b> from {site.name}?</p>}
         {kind==='recycle'&&<p>Recycle <b>{pool.name}</b>? {pool.pid?'The current process '+pool.pid+' will be replaced.':'The next request will start a worker.'}</p>}
       </div>
+      {checks?.focus==='cancel'&&!error&&<div className="im-warning" role="status">{checks.issue}</div>}
       {error&&<div role="alert">{error}</div>}
       <div className="im-buttons">
-        <button className={'im-btn '+(confirm?'im-red':'im-blue')} type="submit">{confirm?'Remove':kind==='recycle'?'Recycle':'OK'}</button>
-        <button autoFocus={confirm} type="button" className="im-btn" onClick={close}>Cancel</button>
+        <button className={'im-btn '+(confirm?'im-red':'im-blue')} type="submit" data-next={checks?.focus==='ok'}>{confirm?'Remove':kind==='recycle'?'Recycle':'OK'}</button>
+        <button autoFocus={confirm} type="button" className="im-btn" data-next={checks?.focus==='cancel'} onClick={close}>Cancel</button>
       </div>
     </form>
   </div>
@@ -376,16 +384,16 @@ function FeatureView({ctx}){
 function Bindings({ctx}){
   const {show,site,browse}=ctx
   return <>
-    <button className="im-btn" data-next={ctx.guideStep==='tls'&&!ctx.api.guide.tlsBinding} onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
+    <button className="im-btn" data-next={ctx.bindingStep&&!ctx.bindingTarget} onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
     <Table labels={['Address','Actions','IP address','Port','Certificate','SNI']}>
       {site.bindings.map((binding,i)=><tr key={i}>
         <td><button onClick={()=>browse(binding)}>{address(binding)}</button></td>
         <td><div className="im-row">
-          <button data-next={ctx.guideStep==='tls'&&ctx.api.guide.tlsBinding===binding} onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
+          <button data-next={ctx.bindingTarget===binding} onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
           <button disabled={site.bindings.length===1} title={site.bindings.length===1?'At least one binding is required':'Remove binding'}
             onClick={()=>show('removeBinding','Remove Binding',{binding})}>Remove</button>
         </div></td>
-        <td>{binding.ip}</td><td>{binding.port}</td><td>{binding.cert||'—'}</td><td>{binding.sni?'Yes':'No'}</td>
+        <td>{binding.ip==='*'?'All Unassigned':binding.ip}</td><td>{binding.port}</td><td>{binding.cert||'—'}</td><td>{binding.sni?'Yes':'No'}</td>
       </tr>)}
     </Table>
     <p>Click an address to test it in Edge. A site needs at least one binding.</p>
@@ -460,8 +468,8 @@ function Actions({ctx}){
     const run = running => save({sites:replaceByName(w.sites,site.name,{running})},running?'Website started':'Website stopped')
     return <>
       <strong>Edit Site</strong>
-      <Action data-next={ctx.guideStep==='tls'&&ctx.page!=='Site Bindings'} onClick={()=>feature('Site Bindings')}>Bindings…</Action>
-      <Action onClick={()=>show('site','Basic Settings')}>Basic Settings…</Action>
+      <Action data-next={ctx.bindingStep&&ctx.page!=='Site Bindings'} onClick={()=>feature('Site Bindings')}>Bindings…</Action>
+      <Action data-next={['settings','rename'].includes(ctx.guideStep)} onClick={()=>show('site','Basic Settings')}>Basic Settings…</Action>
       <Action disabled={missing} onClick={()=>launch('explorer',site.root)}>Explore</Action>
       <Action icon={Settings2} data-next={['stop','restart'].includes(ctx.guideStep)} onClick={()=>go('pools',site.pool)}>Manage Pool</Action>
       <strong>Manage Website</strong>
@@ -547,11 +555,13 @@ export function IIS({api,intent}){
   }
   const browse=(binding,path='')=>launch('edge',address(binding)+path)
   const g=api.guide
-  const guideScope=g&&((site&&site===g.site)||(pool&&pool===g.pool&&g.ownsPool))
-  const guideStep=guideScope&&!dialog?g.id:undefined
+  const guideScope=g&&((site&&site===g.focusSite)||(pool&&pool===g.pool&&g.ownsPool))
+  const guideStep=guideScope&&!dialog?g.action:undefined
+  const bindingStep=guideStep==='tls'||guideStep==='restoreHttp'
+  const bindingTarget=guideStep==='tls'?g.tlsBinding:undefined
   const guideFeature={ssl:'SSL Settings',logging:'Logging',compress:'Compression'}[guideStep]
   const guideURL=['http','reject'].includes(guideStep)?g.http:['https','evidence','recovery'].includes(guideStep)?g.https:null
-  const ctx={guideStep,guideFeature,guideURL,api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
+  const ctx={guideStep,guideFeature,guideURL,bindingStep,bindingTarget,api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
   const back=()=>page?feature(''):go(site?'sites':'server')
   const toggle=key=>setPanel(key===panel?'':key)
 
@@ -565,11 +575,11 @@ export function IIS({api,intent}){
           {scope!=='server'&&<><ChevronRight size={12}/><button onClick={()=>feature('')}>{title}</button></>}
           {page&&<><ChevronRight size={12}/><span>{page}</span></>}
         </div>
-        <button className="im-btn im-blue" data-next={!dialog&&g?.id==='site'&&!g.site} onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
+        <button className="im-btn im-blue" data-next={!dialog&&g?.action==='site'&&!g.site} onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
       </div>
       <div className="im-mini">
         <button aria-pressed={panel==='tree'} onClick={()=>toggle('tree')}>Connections <ChevronDown size={14}/></button>
-        <button aria-pressed={panel==='actions'} onClick={()=>toggle('actions')}>Actions <ChevronDown size={14}/></button>
+        <button data-next={panel!=='actions'&&((bindingStep&&page!=='Site Bindings')||['stop','restart','settings','rename'].includes(guideStep))} aria-pressed={panel==='actions'} onClick={()=>toggle('actions')}>Actions <ChevronDown size={14}/></button>
       </div>
       <div className="im-work">
         <div className="im-tree">

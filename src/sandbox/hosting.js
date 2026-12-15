@@ -1,4 +1,4 @@
-import {config} from '../manager/engine.js'
+import {certs,config,loopback} from '../manager/engine.js'
 import {previewAddress} from '../manager/resolve.js'
 import {findEntry, isFolder, sitesPath} from './disk.js'
 import {reviews} from './releaseReview.js'
@@ -32,6 +32,13 @@ export function startHosting({world,entries}) {
   return {variant,position:0,active:true}
 }
 
+// Match the explicit IP preference used by the simulated Edge resolver.
+function projectBinding(site,spec,type){
+  const port=type==='https'?'443':spec.port
+  const rows=site?.bindings.filter(b=>b.type===type&&same(b.host,spec.host)&&b.port===port)||[]
+  return rows.find(b=>b.ip===loopback)||rows.find(b=>b.ip==='*')
+}
+
 export function hostingContext(machine){
   const spec=project(machine.hosting?.variant)
   const {world,entries}=machine
@@ -42,16 +49,51 @@ export function hostingContext(machine){
   const page=findEntry(entries,spec.file)
   const saved=!!page?.text?.trim()
   const ownsPool=pool&&same(pool.name,spec.name)&&!world.sites.some(s=>s!==site&&same(s.pool,pool.name))
-  const bound=site&&same(site.root,spec.root)&&ownsPool&&site.bindings.some(b=>b.type==='http'&&same(b.host,spec.host)&&b.port===spec.port)
-  const tlsBinding=site?.bindings.find(b=>b.type==='https'&&same(b.host,spec.host)&&b.port==='443')
-  const secure=same(tlsBinding?.cert,spec.host)
+  const httpBinding=projectBinding(site,spec,'http')
+  const bound=!!httpBinding&&same(site.root,spec.root)&&!!ownsPool
+  const tlsBinding=projectBinding(site,spec,'https')
+  const secure=!!tlsBinding?.sni&&same(tlsBinding.cert,spec.host)
   const logging=settings.logFormat==='W3C'&&['sc-status','time-taken'].every(f=>settings.logFields.includes(f))
-  return {...spec,site,pool,settings,folder,page,saved,ownsPool,bound,tlsBinding,secure,logging}
+  return {...spec,site,pool,settings,folder,page,saved,ownsPool,httpBinding,bound,tlsBinding,secure,logging}
+}
+
+// IIS and the guide must use the same inventory and the same visible option.
+export function certificates(world){
+  return [...new Set([...certs,'localhost',...(world.certs||[])])]
+}
+export function certificateChoice(world,host){
+  if(!host)return null
+  if(certificates(world).includes(host))return {value:host,label:host}
+  return {value:':new',label:'Issue lab certificate for '+host}
+}
+
+const needsBindings=step=>step.stage===3||step.stage===4
+
+// Repair a changed prerequisite without rewinding progress. The plan also drives
+// highlights and live form feedback. Future steps in the map remain previews.
+export function hostingGuide(machine,step){
+  const c=hostingContext(machine)
+  const id=step.id
+  let action=id, focusSite=c.site
+  const current=hostingSteps[machine.hosting?.position]?.id===id
+  if(current&&(['site','http','inspect'].includes(id)||needsBindings(step))){
+    if(!c.site){
+      // Only suggest renaming when both the folder and address identify this project.
+      const candidates=machine.world.sites.filter(s=>same(s.root,c.root)&&projectBinding(s,c,'http'))
+      if(candidates.length===1)focusSite=candidates[0]
+      action=focusSite?'rename':'site'
+    }else if(!c.ownsPool||!same(c.site.root,c.root)){
+      focusSite=machine.world.sites.find(s=>s!==c.site&&same(s.pool,c.name))||c.site
+      action='settings'
+    }else if(!c.httpBinding)action='restoreHttp'
+    else if(step.stage>=3&&!c.secure)action='tls'
+  }
+  return {...c,id,action,focusSite}
 }
 
 const matchesURL=(root,value)=>[root,root+'/',root+'/index.html'].some(url=>same(url,value))
 export function addressChecks({world,guide},input){
-  if(!guide||!input.trim())return null
+  if(!guide||!input.trim()||(guide.action&&guide.action!==guide.id))return null
   const scheme=['http','reject'].includes(guide.id)?'http':
     ['https','evidence','outage','recovery'].includes(guide.id)?'https':null
   if(!scheme&&guide.id!=='localhost')return null
@@ -79,7 +121,7 @@ export const hostingSteps=[
   {id:'site',stage:2,title:'Add your website',app:'iis',ready:c=>c.saved&&c.bound},
   {id:'http',stage:2,title:'Send an HTTP request',app:'edge',event:(c,e)=>e.type==='request'&&tested(c,e.result,'http')},
   {id:'inspect',stage:2,title:'Trace the response',app:'edge',event:(c,e)=>e.type==='inspect'&&tested(c,e.result,'http')},
-  {id:'tls',stage:3,title:'Add an HTTPS binding',app:'iis',ready:c=>c.bound&&c.secure&&c.tlsBinding.sni},
+  {id:'tls',stage:3,title:'Add an HTTPS binding',app:'iis',ready:c=>c.bound&&c.secure},
   {id:'https',stage:3,title:'Verify the certificate',app:'edge',event:(c,e)=>e.type==='request'&&tested(c,e.result,'https')},
   {id:'ssl',stage:3,title:'Require a secure connection',app:'iis',ready:c=>c.secure&&c.settings.ssl},
   {id:'reject',stage:3,title:'Test the HTTP restriction',app:'edge',event:(c,e)=>e.type==='request'&&c.settings.ssl&&tested(c,e.result,'http','403.4 SSL required')},
@@ -106,7 +148,10 @@ export function advanceHosting(machine,event={}){
   if(!event.type&&!hostingSteps[h.position].ready)return machine
   const context=hostingContext(machine)
   let i=h.position
-  if(hostingSteps[i].event?.(context,event))i++
-  while(hostingSteps[i]?.ready?.(context))i++
+  // A later setting or request cannot complete a step while its bindings
+  // still need repair, including when several settings were changed on pause.
+  const eligible=step=>!needsBindings(step)||(context.bound&&context.secure)
+  if(eligible(hostingSteps[i])&&hostingSteps[i].event?.(context,event))i++
+  while(hostingSteps[i]?.ready&&eligible(hostingSteps[i])&&hostingSteps[i].ready(context))i++
   return i===h.position?machine:{...machine,hosting:{...h,position:i}}
 }

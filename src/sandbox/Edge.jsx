@@ -323,7 +323,7 @@ export function Edge({api, intent}) {
       </>}
       {canEdit && <button onClick={()=>api.launch('editor',page.filePath)} title="Edit in Notepad"><FilePenLine size={15}/>Edit<span> file</span></button>}
       {published && <button onClick={()=>go(published)} title={published}><Server size={15}/>Open via IIS</button>}
-      {result && <button data-next={api.guide?.id==='inspect'&&result.site===api.guide.site?.name&&success} onClick={()=>{
+      {result && <button data-next={api.guide?.action==='inspect'&&result.site===api.guide.site?.name&&success} onClick={()=>{
         if(!inspect)api.signal({type:'inspect',result})
         setInspect(!inspect)
       }} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>}

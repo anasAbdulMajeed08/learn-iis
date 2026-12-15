@@ -272,6 +272,9 @@ export function Explorer({api, intent}) {
   const creating = kind === 'New folder' || kind === 'New file'
   const {guide} = api
   const atRoot = guide && cwd.toLowerCase()===guide.root.toLowerCase()
+  const folderTarget=guide?.id==='folder'&&findEntry(entries,isFolder(findEntry(entries,sitesPath))?guide.root:sitesPath)
+  const renameTarget=folderTarget&&!isFolder(folderTarget)?folderTarget:
+    guide?.id==='file'&&isFolder(guide.page)?guide.page:null
   const selecting = guide?.id === 'preview' && active && !inBin && atRoot
   const previewReady = selecting && active.path.toLowerCase() === guide.file.toLowerCase()
   useGuideChecks(api, 'explorer', selecting && {
@@ -298,13 +301,13 @@ export function Explorer({api, intent}) {
         <DiskButton icon={RotateCcw} label="Restore" disabled={!active} onClick={() => recover(active)}/>
         <DiskButton icon={Trash2} label="Empty Recycle Bin" disabled={!trash.length} onClick={() => ask('Empty Recycle Bin', null)}/>
       </> : <>
-        <DiskButton data-next={guide?.id==='folder' && cwd===sitesPath && !prompt} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
+        <DiskButton data-next={guide?.id==='folder' && !renameTarget && cwd===sitesPath && !prompt} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
         <DiskButton data-next={guide?.id==='file' && atRoot && !guide.page && !prompt} icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
         <i/>
         <DiskButton compact icon={Scissors} label="Cut" disabled={!active} onClick={() => copyItem(false)}/>
         <DiskButton compact icon={Copy} label="Copy" disabled={!active} onClick={() => copyItem(true)}/>
         <DiskButton compact icon={ClipboardPaste} label="Paste" disabled={!clipboard} onClick={paste}/>
-        <DiskButton compact icon={PencilLine} label="Rename" disabled={!active} onClick={() => ask('Rename')}/>
+        <DiskButton data-next={!!renameTarget&&active===renameTarget&&!prompt} compact icon={PencilLine} label="Rename" disabled={!active} onClick={() => ask('Rename')}/>
         <DiskButton compact icon={Trash2} label="Delete" disabled={!active} onClick={() => ask('Delete')}/>
         <DiskButton icon={FolderOpen} label="Open" disabled={!active} onClick={() => open(active)}/>
       </>}
@@ -330,7 +333,7 @@ export function Explorer({api, intent}) {
         {matches.map(item => <div className="vf-row" key={item.id} data-active={selected === item.id}
           onContextMenu={e => {e.preventDefault();e.stopPropagation();setSelected(item.id);ask('Item details',item)}}>
           <button type="button" className="vf-entry" {...(!inBin && api.fileDrag(item))}
-            data-next={!inBin && !prompt && guide && (guide.id==='file' && item.path.toLowerCase()===(atRoot?guide.file:guide.root).toLowerCase() ||
+            data-next={!inBin && !prompt && guide && (renameTarget?item===renameTarget&&active!==item:guide.id==='file' && item.path.toLowerCase()===(atRoot?guide.file:guide.root).toLowerCase() ||
               guide.id==='preview' && item.path.toLowerCase()===guide.file.toLowerCase() && active!==item)} title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
             onClick={e => {setSelected(item.id);if (e.detail === 0) open(item)}} onDoubleClick={() => open(item)}>
             <span><EntryIcon item={item}/><bdi>{basename(item.path)}</bdi></span>

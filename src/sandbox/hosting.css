@@ -271,7 +271,7 @@
 .desk .desk-window.front :is([data-next=true]:not(:disabled),
   [data-current-feature=ssl] [data-option="Require SSL"],
   [data-current-feature=compress] [data-option="Enable static content compression"],
-  [data-current-feature=logging] [data-option="time-taken"],
+  [data-current-feature=logging] :is([data-option="time-taken"],[data-option="sc-status"]):has(input:not(:checked)),
   [data-current-feature=logging] [data-option="Enable W3C logging"]:has(input:not(:checked))
 ){
   outline:2px solid #0093c8;outline-offset:1px;box-shadow:0 0 0 4px #21cfff35,0 0 16px #18a5f22b;
