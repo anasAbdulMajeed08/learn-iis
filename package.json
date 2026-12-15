@@ -16,7 +16,7 @@
     "guide": "node qa/guide.mjs",
     "setup": "node qa/setup.mjs",
     "sandbox": "node qa/sandbox.mjs && node qa/file-drop.mjs && npm run test:hosting",
-    "test:hosting": "node qa/hosting-guide.mjs && node qa/hosting-motion.mjs",
+    "test:hosting": "node qa/hosting-guide.mjs && node qa/hosting-phone.mjs && node qa/hosting-recovery.mjs && node qa/hosting-motion.mjs",
     "resources": "node qa/resources.mjs"
   },
   "license": "UNLICENSED",
