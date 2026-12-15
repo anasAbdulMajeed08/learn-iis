@@ -3,6 +3,7 @@ import {useGuideChecks,typingChecks} from './useGuideChecks.js'
 import {Check,Settings,Power,RotateCw,ArrowUpRight,HelpCircle} from 'lucide-react'
 import {runCommand} from './commands.js'
 import {serviceChange} from './machine.js'
+import {cue} from './cue.js'
 import {AppIcon} from './Icons'
 
 export function PowerShell({api}){
@@ -12,6 +13,7 @@ export function PowerShell({api}){
   const [index,select]=useState(0)
   const target=api.guide?.id==='services'?'Get-Service':api.guide?.id==='sites'?'Get-Website':''
   useGuideChecks(api,'powershell',typingChecks(input.trim(),target,'Press Enter to run'))
+  const ready=target&&input.trim().toLowerCase()===target.toLowerCase()
   const prompt='PS '+cwd+'> '
   const box=useRef(null),field=useRef(null)
   useEffect(()=>{
@@ -41,7 +43,10 @@ export function PowerShell({api}){
       {r.text&&<div style={{color:r.error?'#ffa599':undefined}}>{r.text}</div>}</div>)}
     <form onSubmit={e=>{e.preventDefault();execute(input)}}>
       <span>{prompt}</span>
-      <input aria-label="PowerShell command" ref={field} value={input} onChange={e=>type(e.target.value)} maxLength={2048}
+      <input {...cue(target,ready?'Press Enter to run '+target:'Type '+target,
+        target==='Get-Service'?'Look for W3SVC and WAS in the list. They handle publishing and worker processes.':
+          'This lists each IIS website with its state, folder and bindings.')}
+        aria-label="PowerShell command" ref={field} value={input} onChange={e=>type(e.target.value)} maxLength={2048}
         spellCheck={false} autoCapitalize="off" autoComplete="off" onKeyDown={e=>{
           if(['ArrowUp','ArrowDown'].includes(e.key)){
             e.preventDefault()
@@ -70,14 +75,16 @@ export function Server({api}){
       <div className="desk-role">
         <AppIcon id="iis" size={40}/>
         <div><b>Web Server (IIS)</b><div>{installed?'Installed · '+(running?'Running':'Service stopped'):'Available to install'}</div></div>
-        <button data-next={!installed&&api.guide?.id==='localhost'} onClick={change} className={installed?'':'blue'}>{installed?confirm?'Confirm removal':'Remove role':'Install role'}</button>
-        {installed&&confirm&&<button onClick={()=>ask(false)}>Cancel</button>}
+        <button {...cue(api.guide&&!installed,'Install the IIS role','This adds the web server tools to WEB01 and starts the publishing service.')}
+          data-next={!installed&&api.guide?.id==='localhost'} onClick={change} className={installed?'':'blue'}>{installed?confirm?'Confirm removal':'Remove role':'Install role'}</button>
+        {installed&&confirm&&<button {...cue(api.guide,'Keep IIS installed','Cancel removal to continue hosting on this server.')} onClick={()=>ask(false)}>Cancel</button>}
       </div>
       <p>{installed&&confirm?'Removal stops every website and closes IIS Manager. Reinstalling restores this lab’s files and configuration.':'The simulated role includes static content, default documents, logging and IIS Manager. Use Services to control web publishing.'}</p>
       <div className="desk-links">
         {installed&&<button onClick={()=>launch('iis')}>IIS Manager<ArrowUpRight/></button>}
-        <button onClick={()=>launch('services')}>Services<ArrowUpRight/></button>
-        <button data-next={api.guide?.id==='localhost'&&installed&&running} onClick={()=>launch('edge','http://localhost/')}>Test localhost<ArrowUpRight/></button>
+        <button {...cue(api.guide&&installed&&!running,'Open Services','Find the service that publishes your sites.')} onClick={()=>launch('services')}>Services<ArrowUpRight/></button>
+        <button {...cue(api.guide?.id==='localhost'&&installed&&running,'Test localhost','Open the default site in Edge. Look for 200 OK in the status bar.')}
+          data-next={api.guide?.id==='localhost'&&installed&&running} onClick={()=>launch('edge','http://localhost/')}>Test localhost<ArrowUpRight/></button>
       </div>
     </div>
   </div>
@@ -93,7 +100,8 @@ export function Services({api}){
           <strong>{display}</strong>
           <p>{id} · {on?'Running':'Stopped'}</p>
           <p>{detail}</p>
-          <div className="desk-links">{(on?['stop','restart']:['start']).map(action=><button key={action} onClick={()=>{
+          <div className="desk-links">{(on?['stop','restart']:['start']).map(action=><button key={action}
+            {...cue(api.guide&&id==='W3SVC'&&!on,'Start W3SVC','Start the publishing service to let IIS receive requests again.')} onClick={()=>{
             api.commit(serviceChange(api,id,action))
             api.notify(id+' '+({start:'started',stop:'stopped',restart:'restarted'})[action])
           }}>{action==='restart'?<RotateCw/>:on?<Power/>:<Check/>}{action[0].toUpperCase()+action.slice(1)}</button>)}</div>

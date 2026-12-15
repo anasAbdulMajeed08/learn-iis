@@ -1,12 +1,13 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {
   Activity,ArrowRight,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronUp,Copy,ExternalLink,
-  LocateFixed,Map,MapPin,Monitor,Network,Pause,RotateCcw,Route,Server,ShieldCheck,SquareTerminal,Trophy,X
+  LocateFixed,Map,MapPin,Monitor,MousePointerClick,Network,Pause,RotateCcw,Route,Server,ShieldCheck,SquareTerminal,Trophy,X
 } from 'lucide-react'
 import {Monument} from '../guide/Guide'
 import {hostingStages as stages,hostingSteps as steps,hostingContext,startHosting} from './hosting.js'
 import {hostingTask,troubleshooting} from './hostingTasks.js'
 import {reviews} from './releaseReview.js'
+import {cue} from './cue.js'
 import './hosting.css'
 
 const icons=[Monitor,SquareTerminal,Server,ShieldCheck,Network,Trophy]
@@ -144,7 +145,7 @@ function Instructions({task}){
 function Review({review,signal}){
   const [wrong,setWrong]=useState(null)
   return <div className="hg-review">
-    <p>{review.question}</p>
+    <p tabIndex={-1} {...cue(true,'Choose a launch decision',wrong===null?'Compare the three options and select a plan. You can try again after feedback.':'Read the feedback below the choices, then try another answer.')}>{review.question}</p>
     {review.options.map((text,option)=><button key={text} data-wrong={option===wrong}
       onClick={()=>{if(option!==review.answer)setWrong(option);else signal({type:'answer',id:review.id,option})}}>
       <b>{'ABC'[option]}</b><span>{text}</span>
@@ -167,13 +168,16 @@ function Finish({api,pause}){
   </div>
 }
 
-function StepBody({api,step,position,launch,active,checks,task}){
+function StepBody({api,step,position,launch,active,checks,task,locate}){
   const problem=task&&troubleshooting(api,step)
   const previous=steps[position-1]
   const app=task?.launch[0]
   return <>
     <div className="hg-inner" key={task?.repair||'normal'}>
-      <div className="hg-eyebrow">Step {two(position+1)} / {steps.length}</div>
+      <div className="hg-step-line">
+        <div className="hg-eyebrow">Step {two(position+1)} / {steps.length}</div>
+        {api.guideMe===true&&<button className="hg-locate" onClick={locate}><LocateFixed size={14}/>Find next move</button>}
+      </div>
       <h2>{task?.repair||step.title}</h2>
       {task&&<div className="hg-tool"><span data-on={app===active}/>{appLabels[app]}{app===active?' · Active':''}</div>}
       {step.review?<Review review={step.review} signal={api.signal}/>:<>
@@ -194,7 +198,7 @@ function StepBody({api,step,position,launch,active,checks,task}){
   </>
 }
 
-export function HostingGuide({api,active,pause,view,expanded,expand,launch,checks}){
+export function HostingGuide({api,active,pause,view,expanded,expand,launch,checks,toggleHints,locate}){
   const position=api.hosting.position
   const reward=useReward(position)
   const [peek,setPeek]=useState(null)
@@ -211,7 +215,12 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
         <Route size={18}/><b>{expanded?'Guided path':title}</b>
         {expanded?<ChevronDown size={15}/>:<ChevronUp size={15}/>}
       </button>
-      <button onClick={()=>view(stage)} aria-label="View path" title="View path"><Map size={16}/><span>View path</span></button>
+      {step&&<button type="button" className="hg-switch" aria-label="Guide me" role="switch"
+        aria-checked={api.guideMe===true} onClick={toggleHints}
+        title={api.guideMe===true?'Turn off highlights and tips':'Highlight the next control and explain what it does'}>
+        <MousePointerClick size={15}/>Guide me<i aria-hidden="true"/>
+      </button>}
+      <button className="hg-view" onClick={()=>view(stage)} aria-label="View path" title="View path"><Map size={16}/><span>View path</span></button>
       <button aria-label={complete?'Close guide':'Pause guide'} title={complete?'Close guide':'Pause guide'} onClick={pause}>{complete?<X size={16}/>:<Pause size={15}/>}</button>
     </div>
     <div className="hg-location">
@@ -224,7 +233,7 @@ export function HostingGuide({api,active,pause,view,expanded,expand,launch,check
     </div>
     <div className="hg-sr" role="status">{position} of {steps.length} steps complete. {title}.</div>
     <div className="hg-sr" role="status">{checks?.message}</div>
-    {expanded&&(step?<StepBody key={step.id} task={task} api={api} step={step} position={position} active={active} launch={launch} checks={checks}/>:
+    {expanded&&(step?<StepBody key={step.id} locate={locate} task={task} api={api} step={step} position={position} active={active} launch={launch} checks={checks}/>:
       <Finish api={api} pause={pause}/>)}
   </aside>
 }

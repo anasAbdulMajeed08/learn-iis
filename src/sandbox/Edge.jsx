@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {addressChecks} from './hosting.js'
+import {cue} from './cue.js'
+import {addressChecks,tested} from './hosting.js'
 import {useGuideChecks} from './useGuideChecks.js'
 import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, CodeXml, FileInput, FilePenLine, FileText,
   FolderOpen, Globe2, House, LockKeyhole, PanelRight, RotateCw, Server, UserRoundCheck, X } from 'lucide-react'
@@ -198,7 +199,9 @@ function Inspector({page, retry, close, api}) {
     <div className="edge-details">
       <div className="edge-controls">
         <label><input type="checkbox" checked={options.identity} onChange={()=>retry({identity:!options.identity})}/>Windows identity</label>
-        <label><input type="checkbox" checked={options.gzip} onChange={()=>retry({gzip:!options.gzip})}/>Accept gzip</label>
+        <label><input type="checkbox" checked={options.gzip}
+          {...cue(api.guide?.action==='evidence'&&!options.gzip&&tested(api.guide,r,'https'),
+            'Check Accept gzip','Edge sends a new request. Look for Content-Encoding: gzip in the response headers.')} onChange={()=>retry({gzip:!options.gzip})}/>Accept gzip</label>
       </div>
       <div className="edge-explain">Changing a checkbox sends a new request. Timings are simulated.</div>
       {site && <button className="edge-locate" onClick={()=>api.launch('iis',site.name)}><Server size={14}/>{site.name}<ArrowUpRight size={14}/></button>}
@@ -239,6 +242,23 @@ export function Edge({api, intent}) {
   const html = page?.local
     ? /\.html?$/i.test(page.filePath)
     : success && /^Content-Type: text\/html\b/i.test(result.headers[0])
+  const {guide}=api
+  const action=guide?.action
+  const trace=action==='inspect'&&tested(guide,result,'http')
+  const gzip=action==='evidence'&&tested(guide,result,'https')&&!page.options.gzip
+  const url=['http','inspect','reject'].includes(action)?guide.http:
+    ['https','evidence','outage','recovery'].includes(action)?guide.https:
+    action==='localhost'&&api.running?'http://localhost':''
+  const send=url&&!trace&&!gzip
+  const matches=action==='inspect'?[url,url+'/',url+'/index.html'].includes(addressText.trim().toLowerCase()):
+    addressChecks(api,addressText)?.[0]
+  const expect={
+    reject:'The expected 403.4 confirms that IIS blocks plain HTTP.',
+    outage:'Look for 503 Service Unavailable while the app pool is stopped.',
+    recovery:'A fresh 200 OK confirms the pool is handling requests again.',
+    https:'Look for the lock and a 200 OK response from your secure site.',
+    evidence:'Check the gzip header and W3C log in the request inspector.'
+  }[action]||'Look for 200 OK in the status bar at the bottom of Edge.'
   function navigate(input, index, overrides = {}) {
     const url = input.trim()
     let target = ''
@@ -289,10 +309,11 @@ export function Edge({api, intent}) {
       <button type="button" title="Home" onClick={()=>go('')}><House size={16}/></button>
       <form onSubmit={e=>{e.preventDefault(); go(addressText)}}>
         {page?.local ? <FileText size={15}/> : result?.protocol === 'https' && result?.http ? <LockKeyhole size={15}/> : <Globe2 size={15}/>}
-        <input aria-label="Address bar" placeholder="Enter a local address" maxLength={2048} value={addressText}
+        <input {...cue(send&&!matches,'Enter '+url,'Use the address bar in this simulated browser. '+expect)}
+          aria-label="Address bar" placeholder="Enter a local address" maxLength={2048} value={addressText}
           spellCheck={false} autoComplete="off" autoCapitalize="none" onFocus={e=>e.target.select()}
           onChange={e=>setAddress(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setAddress(stack[pos])}}/>
-        <button type="submit" title="Go"><ArrowRight size={16}/></button>
+        <button type="submit" title="Go" {...cue(send&&matches,'Click Go or press Enter',expect)}><ArrowRight size={16}/></button>
       </form>
     </div>
     <div className="edge-body" data-inspect={inspect}>
@@ -323,7 +344,9 @@ export function Edge({api, intent}) {
       </>}
       {canEdit && <button onClick={()=>api.launch('editor',page.filePath)} title="Edit in Notepad"><FilePenLine size={15}/>Edit<span> file</span></button>}
       {published && <button onClick={()=>go(published)} title={published}><Server size={15}/>Open via IIS</button>}
-      {result && <button data-next={api.guide?.action==='inspect'&&result.site===api.guide.site?.name&&success} onClick={()=>{
+      {result && <button {...cue(trace||gzip&&!inspect,inspect?'Close Inspect, then reopen it':'Open Inspect',
+        gzip?'Find the Accept gzip checkbox in the request inspector.':'Expand Request flow to see how IIS processed your HTTP request.')}
+        data-next={api.guide?.action==='inspect'&&result.site===api.guide.site?.name&&success} onClick={()=>{
         if(!inspect)api.signal({type:'inspect',result})
         setInspect(!inspect)
       }} aria-pressed={inspect}><PanelRight size={15}/>Inspect</button>}

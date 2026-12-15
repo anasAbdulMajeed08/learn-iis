@@ -35,18 +35,36 @@ export function typingChecks(value,target,tip){
 }
 
 export function bindingChecks({guide,entries,world},{kind,binding:original},site,{name,path,poolName,start,binding:b}){
+  if(!guide)return null
   const host=b.host.trim().toLowerCase()
   const port=/^\d+$/.test(b.port)?String(Number(b.port)):''
-  if(guide?.action==='site'&&kind==='addSite'&&!guide.site){
+  const creating=guide.action==='site'&&kind==='addSite'&&!guide.site
+  const editing=['settings','rename'].includes(guide.action)&&kind==='site'&&site===guide.focusSite
+  if(creating||editing){
     const folder=findEntry(entries,path.trim())
-    const checks=[name.toLowerCase()===guide.name.toLowerCase(),
-      isFolder(folder)&&folder.path.toLowerCase()===guide.root.toLowerCase(),
-      port===guide.port,host===guide.host]
+    const shared=editing&&guide.action==='settings'&&site!==guide.site
+    const expectedName=shared?site.name:guide.name
+    const expectedRoot=shared?site.root:guide.root
+    const nameOK=name.toLowerCase()===expectedName.toLowerCase()
+    const pathOK=isFolder(folder)&&folder.path.toLowerCase()===expectedRoot.toLowerCase()
+    // An empty selection creates or reuses a pool named after the site.
+    const poolOK=((poolName||name).toLowerCase()===guide.name.toLowerCase())!==shared
+    const first=!nameOK?'name':!pathOK?'path':!poolOK?'pool':null
+    if(editing){
+      const focus=first||'ok'
+      const issue={name:'Enter '+expectedName,path:'Use '+expectedRoot,
+        pool:shared?'Choose a separate pool':'Use a dedicated pool'}[focus]
+      const fields=shared?[poolOK]:guide.action==='rename'?[nameOK]:[pathOK]
+      return {fields,focus,issue,tip:'Click OK to save the settings'}
+    }
+    const checks=[nameOK,pathOK,port===guide.port,host===guide.host]
     const issue=b.type!=='http'?'Choose HTTP for this step':
-      poolName&&poolName.toLowerCase()!==guide.name.toLowerCase()?'Use a dedicated pool':
+      poolName&&!poolOK?'Use a dedicated pool':
       !start?'Select Start Website immediately':
       checks.every(Boolean)&&validateBinding(world,{...b,host,port})
-    return {fields:checks,tip:'Click OK to create the site',issue}
+    const focus=first||(b.type!=='http'?'type':!checks[2]?'port':!checks[3]?'host':
+      !start?'start':issue?'cancel':'ok')
+    return {fields:checks,focus,tip:'Click OK to create the site',issue}
   }
   if(kind==='binding'&&site===guide?.site&&['tls','restoreHttp'].includes(guide?.action)){
     const tls=guide.action==='tls'

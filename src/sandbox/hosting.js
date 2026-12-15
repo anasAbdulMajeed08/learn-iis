@@ -101,7 +101,7 @@ export function addressChecks({world,guide},input){
   return [scheme?matchesURL(guide[scheme],url?.href):url?.origin==='http://localhost'&&url.pathname==='/'&&!url.search]
 }
 
-function tested(ctx,r,scheme,status='200 OK'){
+export function tested(ctx,r,scheme,status='200 OK'){
   if(!r||!ctx.bound||!same(r.site,ctx.name)||!same(r.root,ctx.root)||r.status!==status)return false
   if(scheme==='https'&&!ctx.secure)return false
   if(status==='200 OK'&&(!ctx.saved||!same(r.file,'index.html')))return false

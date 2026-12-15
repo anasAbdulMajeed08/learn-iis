@@ -32,6 +32,10 @@ Open **Launch desktop** on the home page or visit `#/sandbox`. WEB01 starts with
 
 Choose **Guided path → Start guide** beside Practice tasks. The 24 steps take you from Server Manager and PowerShell to publishing a static site, securing HTTPS, checking logs, recovering from an outage and reviewing a production launch. The example uses Orbit. When the name is taken, follow the alternate name and address in the guide.
 
+Turn on **Guide me** in the top row of the live guide for step-by-step highlights. A pulsing outline follows the next control, and a short tip explains how to use it. The guide responds as you type, switch windows or correct a setting. You still choose when to save, submit or answer. In the final review, the guide highlights the question and leaves the decision to you.
+
+Use **×** or **Escape** to hide the current tip. **Find next move** brings the control back into view and focuses it. On a phone, tap the current step to expand the panel. The switch stays available when the panel is folded. It starts off and the playground remembers your choice locally across pauses and reloads. Pausing removes highlights until you resume.
+
 **At step 11**, keep the HTTP address. In IIS Manager, open the site, choose **Actions → Bindings… → Add…**, set **Type** to **https**, and enter the guide’s host and port. Check **Require Server Name Indication**. The **SSL certificate** list offers **Issue lab certificate for orbit.test** for a new host. If the lab already issued it, choose **orbit.test**. Click **OK**.
 
 If the only row is already HTTPS, leave it intact. Choose **Add…** and restore **http** on **orbit.test** using port **8082**. For another project, use the host and port shown in the guide. The guide resumes after verifying both bindings. You can keep your files, certificate and progress.
@@ -179,7 +183,7 @@ Use Node.js 22.17 or compatible and npm. The UI is built in React with Vite and 
 | `npm run guide` | Exercise the desktop, PowerShell, guided transitions, request inspections, predictions, saved progress and responsive layouts in Chrome |
 | `npm run setup` | Walk through all 46 setup screens and test checkpoints, binding changes, browser results, Manager handoff, reset and progress import |
 | `npm run setup -- --mobile` | Repeat setup at phone width with hints and a five-digit port |
-| `npm run test:hosting` | Walk all 24 steps on desktop and phone layouts and check saved binding repairs, certificate selection, site names, the mini-map, motion, restart and resume |
+| `npm run test:hosting` | Walk all 24 steps on desktop and phone layouts and check Guide me targets, saved binding repairs, certificate selection, site names, the mini-map, motion, restart and resume |
 | `npm run sandbox` | Test the guided hosting path, file drops, local previews, site publishing, HTTPS, file edits, error recovery, window management, progress isolation and phone layouts in Chrome |
 | `npm run resources` | Collect garbage in Chrome and compare retained DOM, listeners, scheduled tasks and heap across 20 route cycles after warm-up |
 | `npm run resources -- --extended` | Track browser resource counts every 20 cycles up to 80 |

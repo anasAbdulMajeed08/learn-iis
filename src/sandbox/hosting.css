@@ -3,7 +3,6 @@
 .desk-bar .hosting-toggle{position:relative;padding:0 9px 0 11px;gap:7px;color:#bdeaff;border:1px solid #385369;background:linear-gradient(105deg,#173045,#111c29);border-radius:9px}
 .hosting-toggle b{font:500 11px var(--mono);color:#6adaff;padding:3px 5px;background:#4bc8ff13;border-radius:5px}
 .desk-bar .hosting-toggle[data-active=true],.desk-bar .hosting-toggle:hover{border-color:#55ccee95;box-shadow:0 0 15px #2ad7ff16;color:white}
-.desk-launchers button[data-next=true],.desk[data-coach=server] .desk-shortcuts [data-shortcut=server]{outline:1px solid #87e8ff;background:#4edfff29;box-shadow:0 0 15px #67e4ff45}
 .hosting-map,.hosting-guide{
   color:#f5f9ff;background:#0d121b;--line:#ffffff1e;--muted:#aab6c9;--tint:color-mix(in srgb,var(--tone) 10%,transparent);
   font-family:'Plus Jakarta Sans Variable',Arial,sans-serif;line-height:1.5;font-size:14px;user-select:text;
@@ -103,7 +102,7 @@
 .hg-head button{font-size:12px;color:#c6cfde;padding:6px;border-radius:7px;gap:5px;min-height:30px}
 .hg-head button.hg-collapse{margin-right:auto;color:white;font-size:14px;gap:8px}
 .hg-head button.hg-collapse>svg:first-child{color:var(--lime)}
-.hg-head button:nth-child(2){border:1px solid var(--line);padding-inline:9px}
+.hg-head button.hg-view{border:1px solid var(--line);padding-inline:9px}
 .hg-location{isolation:isolate;position:relative;padding:15px 20px 10px;background:radial-gradient(ellipse at 20% 42%,var(--tint),transparent 82%);border-bottom:1px solid var(--line)}
 .hg-location-caption{font-size:13px;gap:9px}
 .hg-location-caption>span{color:var(--tone);font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.65px;gap:4px}
@@ -255,7 +254,7 @@
   .hg-stations strong{font-size:11px}
   .hg-here{padding:4px 6px;font-size:9px}
   .hg-head button.hg-collapse{font-size:13px}
-  .hg-head button:nth-child(2) span{display:none}
+  .hg-head button.hg-view span{display:none}
 }
 @media(max-height:470px){
   .hg-location-caption,.hg-action small{display:none}
@@ -266,19 +265,6 @@
   .hosting-guide[data-expanded=false] .hg-progress{display:none}
 }
 
-
-/* Mark only the current exercise's controls in the active application. */
-.desk .desk-window.front :is([data-next=true]:not(:disabled),
-  [data-current-feature=ssl] [data-option="Require SSL"],
-  [data-current-feature=compress] [data-option="Enable static content compression"],
-  [data-current-feature=logging] :is([data-option="time-taken"],[data-option="sc-status"]):has(input:not(:checked)),
-  [data-current-feature=logging] [data-option="Enable W3C logging"]:has(input:not(:checked))
-){
-  outline:2px solid #0093c8;outline-offset:1px;box-shadow:0 0 0 4px #21cfff35,0 0 16px #18a5f22b;
-}
-.desk[data-coach=services] .front .desk-ps form,.desk[data-coach=sites] .front .desk-ps form{
-  background:#3e88ca30;outline:1px solid #93dbff;border-radius:5px;outline-offset:3px;margin-top:6px
-}
 
 /* Live feedback stays inside a fixed row, even when the guide is folded. */
 .hosting-toggle:after{content:'';position:absolute;bottom:0;left:7%;width:86%;height:2px;background:#66deff;border-radius:6px;

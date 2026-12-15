@@ -7,6 +7,7 @@ import {loadMachine,newMachine,updateMachine,machineKey} from './machine.js'
 import {useFileDrop} from './useFileDrop.js'
 import {advanceHosting,hostingGuide,hostingSteps,startHosting} from './hosting.js'
 import {HostingButton,HostingGuide,HostingMap} from './HostingGuide'
+import {GuideMe} from './GuideMe'
 import {Practice} from './Practice'
 import './desktop.css'
 
@@ -114,6 +115,7 @@ export default function Sandbox({leave}){
   const [map,setMap]=useState(null)
   const [checks,reportChecks]=useState(null)
   const [expanded,setExpanded]=useState(null)
+  const [locateRequest,locate]=useState(0)
   const [full,expand]=useState(false)
   const [size,measure]=useState({width:0,height:0})
   const shell=useRef(null),space=useRef(null),seq=useRef(0),expiry=useRef()
@@ -125,6 +127,15 @@ export default function Sandbox({leave}){
   const nextApp=guide&&guide.action!==guide.id?'iis':step?.id==='file'&&(!guide.page||isFolder(guide.page))?'explorer':step?.app
   const wide=window.innerWidth>=1080&&window.innerHeight>=610
   const guideOpen=expanded??wide
+  const hints=step&&machine.guideMe===true
+  function toggleHints(){
+    commit({guideMe:!hints})
+    if(!hints&&!wide&&!step.review)setExpanded(false)
+  }
+  function findMove(){
+    if(!wide&&!step.review)setExpanded(false)
+    locate(n=>n+1)
+  }
   const practice=!guiding&&machine.practice&&size.width>=840&&size.height>=420
   const canPin=window.innerWidth>=1130&&size.height>=440
   const pinnedTasks=!guiding&&pin&&canPin&&machine.practice
@@ -298,7 +309,7 @@ export default function Sandbox({leave}){
       {message&&<div className="desk-toast" role="status">{message}<button aria-label="Dismiss" onClick={()=>say('')}><X size={16}/></button></div>}
     </div>
     {practiceVisible&&<Practice api={api} dismiss={togglePractice} canPin={canPin} pinned={pinnedTasks} togglePin={()=>setPin(!pin)}/>}
-    {guiding&&<HostingGuide api={api} active={active} checks={checks&&checks.id===step?.id?checks:null} view={viewPath} pause={pauseGuide}
+    {guiding&&<HostingGuide api={api} toggleHints={toggleHints} locate={findMove} active={active} checks={checks&&checks.id===step?.id?checks:null} view={viewPath} pause={pauseGuide}
       expanded={guideOpen} expand={()=>setExpanded(!guideOpen)}
       launch={(...args)=>{if(!wide)setExpanded(false);launch(...args)}}/>}
     {map&&<HostingMap api={api} initial={map.stage} close={()=>setMap(null)}
@@ -308,7 +319,7 @@ export default function Sandbox({leave}){
       <div className="desk-launchers">
         <button aria-label="Start" title="Start" data-toggle aria-expanded={panel==='start'} onClick={()=>show(panel==='start'?'':'start')}><AppIcon id="start" size={32}/></button>
         <button aria-label="Search" title="Search apps and files" data-toggle onClick={()=>show('start')}><Search size={22}/></button>
-        {ids.filter(id=>pinned.includes(id)||apps[id]).map(id=>
+        {ids.filter(id=>pinned.includes(id)||apps[id]||hints&&id==='server').map(id=>
           <button key={id} data-id={id} data-next={id===nextApp&&id!==active} title={programs[id][0]} aria-label={programs[id][0]} aria-pressed={active===id}
             className={apps[id]?'open':''} onClick={()=>toggle(id)}><AppIcon id={id} size={30}/></button>)}
       </div>
@@ -318,6 +329,8 @@ export default function Sandbox({leave}){
         <button aria-label="Show desktop" title="Show desktop" className="desk-show" onClick={minimizeAll}/>
       </div>
     </div>
+    {hints&&!map&&!confirm&&!panel&&!dragName&&<GuideMe api={api} step={step}
+      sheet={guideOpen&&!wide} locateRequest={locateRequest}/>}
     {confirm&&<Confirm action={confirm} accept={accept} cancel={()=>ask('')}/>}
   </main>
 }

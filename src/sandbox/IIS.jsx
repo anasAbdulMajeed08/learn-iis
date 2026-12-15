@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import {useGuideChecks,bindingChecks} from './useGuideChecks.js'
+import {cue} from './cue.js'
 import {ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, FolderOpen, Globe2, LayoutGrid,
   Network, Play, Plus, RefreshCw, Search, Settings2, Square, SquarePen, Trash2, X} from 'lucide-react'
 import {certificateChoice,certificates} from './hosting.js'
@@ -49,26 +50,41 @@ function CheckBox({label, checked, onChange, ...props}){
   return <label className="im-check" data-option={label}><input type="checkbox" checked={checked}
     onChange={e=>onChange(e.target.checked)} {...props}/>{label}</label>
 }
-function BindingFields({binding:b, update, world, focus, expectedHost}){
+function BindingFields({binding:b, update, world, focus, guide}){
   const names = certificates(world)
   const host = b.host.trim().toLowerCase()
   const choice=certificateChoice(world,host)
+  const tls=guide?.action==='tls'
+  const expectedHost=tls&&focus&&focus!=='cancel'?guide.host:null
   return <fieldset><legend>Binding</legend>
     <div className="im-endpoint">
-      <label>Type<select data-next={focus==='type'} value={b.type} onChange={e=>{
+      <label>Type<select data-next={focus==='type'} value={b.type}
+        {...cue(focus==='type',tls?'Choose https':'Choose http',tls?
+          'HTTPS adds a TLS connection. This reveals the certificate settings below.':
+          'HTTP keeps the original address available for the access test.')} onChange={e=>{
         const type=e.target.value
         update({type, port:['80','443'].includes(b.port) ? type==='https'?'443':'80' : b.port,
           sni:type==='https' && !!host, cert:''})
       }}><option>http</option><option>https</option></select></label>
       <label>IP address<select value={b.ip} onChange={e=>update({ip:e.target.value})}>
         <option value="*">All Unassigned</option><option>{loopback}</option></select></label>
-      <label>Port<input data-next={focus==='port'} value={b.port} required inputMode="numeric" maxLength={5} onChange={e=>update({port:e.target.value})}/></label>
+      <label>Port<input data-next={focus==='port'} value={b.port} required inputMode="numeric" maxLength={5}
+        {...cue(focus==='port','Set port '+(tls?'443':guide?.port),tls?
+          'Browsers use port 443 for HTTPS by default.':'This port keeps your site separate from localhost on port 80.')}
+        onChange={e=>update({port:e.target.value})}/></label>
     </div>
     <label>Host name<input data-next={focus==='host'} maxLength={253} placeholder="optional, e.g. portal.test" value={b.host}
+      {...cue(focus==='host','Enter '+guide?.host,tls?'The host name determines which certificate you can use.':'Use the name alone. The simulator creates its local DNS record.')}
       onChange={e=>update({host:e.target.value,cert:b.cert===':new'?'':b.cert})}/></label>
     {b.type==='https' && <>
-      <CheckBox label="Require Server Name Indication" data-next={focus==='sni'} checked={b.sni} onChange={sni=>update({sni})}/>
-      <label>SSL certificate<select data-next={focus==='cert'} value={b.cert} onChange={e=>update({cert:e.target.value})}>
+      <CheckBox label="Require Server Name Indication" data-next={focus==='sni'} checked={b.sni}
+        {...cue(focus==='sni','Enable SNI','Check this box so IIS can select a certificate using the host name sent by the browser.')}
+        onChange={sni=>update({sni})}/>
+      <label>SSL certificate<select data-next={focus==='cert'} value={b.cert}
+        {...cue(focus==='cert','Choose “'+choice?.label+'”',choice?.value===':new'?
+          'Saving this binding creates a matching certificate trusted inside the lab.':
+          'A matching certificate already exists. Reuse it for this HTTPS address.')}
+        onChange={e=>update({cert:e.target.value})}>
         <option value="">Select a certificate</option>
         {choice?.value===':new'&&<option value={choice.value}>{choice.label}</option>}
         {names.map(name=><option key={name}>{name}</option>)}
@@ -100,6 +116,11 @@ function Dialog({dialog, ctx, close}){
   const checks=bindingChecks(api,dialog,site,{name:displayName,path,poolName,start,binding:b})
   useGuideChecks(api,'iis',checks)
   const existingPool = w.pools.find(item=>compare(item.name, displayName))
+  const g=api.guide
+  const shared=g?.action==='settings'&&site!==g.site
+  const expectedRoot=shared?site?.root:g?.root
+  const poolOption=existingPool?'Use '+existingPool.name:'Create a pool with the site name'
+  const focus=checks?.focus
   const confirm = kind.startsWith('remove')
   const siteDialog=kind==='addSite'||kind==='site'
   const poolDialog=kind==='addPool'||kind==='pool'
@@ -218,21 +239,27 @@ function Dialog({dialog, ctx, close}){
       <div className="im-head">{title}<button aria-label="Close dialog" type="button" onClick={close}><X size={15}/></button></div>
       <div className="im-form">
         {(siteDialog||poolDialog)&&<label>{siteDialog?'Site name':'Name'}<input autoFocus required value={name}
+          {...cue(focus==='name','Enter '+(shared?site?.name:g?.name),'This is the name you will select under Sites in IIS Manager.')}
           maxLength={64} onChange={e=>setName(e.target.value)}/></label>}
         {siteDialog&&<>
-          <label>Application pool<select value={poolName} onChange={e=>setPool(e.target.value)}>
+          <label>Application pool<select value={poolName} onChange={e=>setPool(e.target.value)}
+            {...cue(focus==='pool','Choose “'+poolOption+'”',shared?
+              'Give this site its own pool before stopping the project pool.':'A dedicated pool isolates this site during the outage drill.')}>
             <option value="">{existingPool?'Use '+existingPool.name:'Create a pool with the site name'}</option>
             {w.pools.map(p=><option key={p.name}>{p.name}</option>)}
           </select></label>
           <div className="im-path">
             <label>Physical path<input required placeholder="C:\Sites\Portal" value={path}
+              {...cue(focus==='path'&&!folders,'Enter '+expectedRoot,'Use the folder containing index.html. You can also find it with Browse.')}
               onChange={e=>setPath(e.target.value)} maxLength={500}/></label>
             <button type="button" className="im-btn" onClick={()=>showFolders(!folders)} aria-expanded={folders}>
               <FolderOpen size={16}/> Browse…
             </button>
           </div>
           {folders&&<div className="im-folder-list">{entries.filter(isFolder).sort((a,b)=>a.path.localeCompare(b.path))
-            .map(({path})=><button type="button" key={path} onClick={()=>{setPath(path);showFolders(false);fail('')}}>
+            .map(({path})=><button type="button" key={path}
+              {...cue(focus==='path'&&compare(path,expectedRoot),'Choose '+path,'IIS will serve the files in this folder.')}
+              onClick={()=>{setPath(path);showFolders(false);fail('')}}>
               <FeatureIcon label={sites} size={15}/>{path}</button>)}</div>}
         </>}
         {poolDialog&&<>
@@ -242,10 +269,10 @@ function Dialog({dialog, ctx, close}){
           <p>Choose Integrated for most sites. The request trace shows the selected pipeline. This lab serves static content.</p>
           {!adding&&<p>Saving releases the current worker. The next request starts a new one.</p>}
         </>}
-        {(kind==='binding'||kind==='addSite')&&<BindingFields binding={b} world={w} focus={checks?.focus}
-          expectedHost={checks&&api.guide.action==='tls'&&checks.focus!=='cancel'?api.guide.host:null}
+        {(kind==='binding'||kind==='addSite')&&<BindingFields binding={b} world={w} focus={focus} guide={g}
           update={delta=>setBinding({...b,...delta})}/>}
         {(siteDialog||poolDialog)&&adding&&<CheckBox label={siteDialog?'Start Website immediately':'Start application pool immediately'}
+          {...cue(focus==='start','Start the website','Check this so your site accepts requests as soon as you save.')}
           checked={start} onChange={setStart}/>}
         {kind==='addCert'&&<>
           <label>Host name<input required autoFocus maxLength={253} value={name} placeholder="portal.test" onChange={e=>setName(e.target.value)}/></label>
@@ -261,8 +288,12 @@ function Dialog({dialog, ctx, close}){
       {checks?.focus==='cancel'&&!error&&<div className="im-warning" role="status">{checks.issue}</div>}
       {error&&<div role="alert">{error}</div>}
       <div className="im-buttons">
-        <button className={'im-btn '+(confirm?'im-red':'im-blue')} type="submit" data-next={checks?.focus==='ok'}>{confirm?'Remove':kind==='recycle'?'Recycle':'OK'}</button>
-        <button autoFocus={confirm} type="button" className="im-btn" data-next={checks?.focus==='cancel'} onClick={close}>Cancel</button>
+        <button className={'im-btn '+(confirm?'im-red':'im-blue')} type="submit" data-next={focus==='ok'}
+          {...cue(focus==='ok'&&!error,'Click OK',kind==='binding'?'Save this binding and keep the other addresses in place.':
+            adding?'Connect the folder to the new site and start it.':'Apply the updated settings to this site.')}>
+          {confirm?'Remove':kind==='recycle'?'Recycle':'OK'}</button>
+        <button autoFocus={confirm} type="button" className="im-btn" data-next={focus==='cancel'} onClick={close}
+          {...cue(focus==='cancel'||(g&&!checks)||error&&focus==='ok','Cancel this dialog',error||checks?.issue||'Return to the guide without changing this configuration.')}>Cancel</button>
       </div>
     </form>
   </div>
@@ -275,11 +306,13 @@ function HomeView({ctx}){
     .filter(label=>label.toLowerCase().includes(query.trim().toLowerCase()))
   return <>
     <div className="im-filter"><label><Search size={15}/><input aria-label="Filter features" type="search" value={query}
+      {...cue(ctx.guideFeature&&!items.includes(ctx.guideFeature),'Clear the filter','Delete the search text to reveal '+ctx.guideFeature+'.')}
       onChange={e=>setQuery(e.target.value)} placeholder="Filter features"/></label>
       <span>{site ? site.pool : countLabel(w.sites,'site')+' · '+countLabel(w.pools,'pool')}</span>
     </div>
     <div className="im-group">IIS</div>
-    <div className="im-grid">{items.map(label=><button key={label} title={catalog[label]} data-next={ctx.guideFeature===label} onClick={()=>feature(label)}>
+    <div className="im-grid">{items.map(label=><button key={label} title={catalog[label]} data-next={ctx.guideFeature===label}
+      {...cue(ctx.guideFeature===label,'Open '+label,catalog[label])} onClick={()=>feature(label)}>
       <FeatureIcon label={label}/>{label}</button>)}</div>
     {!items.length&&<p>No matching features. Try another search.</p>}
   </>
@@ -291,7 +324,10 @@ function FeatureView({ctx}){
   const key = labels?.[0]
   const inherited = site && labels?.every(key=>!Object.hasOwn(site.settings,key))
   const rows = cfg[key]
-  const toggle = (key,label) => <CheckBox key={key} label={label} checked={cfg[key]} onChange={v=>updateSettings({[key]:v})}/>
+  const guided=ctx.guideFeature===page
+  const toggle = (key,label,help) => <CheckBox key={key} label={label} checked={cfg[key]}
+    {...cue(guided,(cfg[key]?'Clear ':'Check ')+label,help)}
+    onChange={v=>updateSettings({[key]:v})}/>
   function move(i,j){
     const list=rows.slice()
     list.splice(j,0,list.splice(i,1)[0])
@@ -326,17 +362,24 @@ function FeatureView({ctx}){
       {labels.map(label=>toggle(label,label))}
       <p>Disable anonymous access to challenge the browser. Enable Windows Authentication to test a Windows identity in Edge.</p>
     </>
-    if(page==='Compression')return toggle(key,'Enable static content compression')
-    if(page==='SSL Settings')return toggle(key,'Require SSL')
+    if(page==='Compression')return toggle(key,'Enable static content compression','Allow gzip for static files when the browser supports it.')
+    if(page==='SSL Settings')return toggle(key,'Require SSL',cfg.ssl?
+      'Allow the initial HTTP test on your lab site. You will turn this on again after verifying HTTPS.':
+      'Plain HTTP requests will receive a 403.4 response. The HTTPS binding stays available.')
     if(page==='Logging'){
       const enabled=cfg.logFormat==='W3C'
+      const required=['sc-status','time-taken'].find(field=>!cfg.logFields.includes(field))
       const requests=w.visits.filter(item=>(!site||item.site===site.name)&&item.log).reverse()
       return <>
-        <CheckBox label="Enable W3C logging" checked={enabled} onChange={v=>updateSettings({logFormat:v?'W3C':'Off'})}/>
+        <CheckBox label="Enable W3C logging" checked={enabled}
+          {...cue(guided&&!enabled,'Enable W3C logging','Turn on the access log to choose which request details IIS records.')}
+          onChange={v=>updateSettings({logFormat:v?'W3C':'Off'})}/>
         {enabled&&<fieldset className="im-fields"><legend>W3C fields</legend>
           {['date','time','cs-method','cs-uri-stem','sc-status','sc-substatus','sc-win32-status','time-taken'].map(field=>{
             const selected=cfg.logFields.includes(field)
             return <CheckBox key={field} label={field} checked={selected} disabled={selected&&cfg.logFields.length===1}
+              {...cue(guided&&field===required,'Check '+field,field==='sc-status'?
+                'Record the HTTP status code for each request.':'Record request duration in milliseconds in future log entries.')}
               onChange={checked=>updateSettings({logFields:checked?[...cfg.logFields,field]:cfg.logFields.filter(k=>k!==field)})}/>
           })}
         </fieldset>}
@@ -383,13 +426,20 @@ function FeatureView({ctx}){
 
 function Bindings({ctx}){
   const {show,site,browse}=ctx
+  const tls=ctx.guideStep==='tls'
   return <>
-    <button className="im-btn" data-next={ctx.bindingStep&&!ctx.bindingTarget} onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
+    <button className="im-btn" data-next={ctx.bindingStep&&!ctx.bindingTarget}
+      {...cue(ctx.bindingStep&&!ctx.bindingTarget,tls?'Add an HTTPS binding':'Add the HTTP binding',tls?
+        'Keep the HTTP address. Choose Add to give the site a separate HTTPS address.':
+        'Choose Add to restore the original address without changing any existing bindings.')}
+      onClick={()=>show('binding','Add Site Binding')}><Plus size={15}/>Add…</button>
     <Table labels={['Address','Actions','IP address','Port','Certificate','SNI']}>
       {site.bindings.map((binding,i)=><tr key={i}>
         <td><button onClick={()=>browse(binding)}>{address(binding)}</button></td>
         <td><div className="im-row">
-          <button data-next={ctx.bindingTarget===binding} onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
+          <button data-next={ctx.bindingTarget===binding}
+            {...cue(ctx.bindingTarget===binding,'Edit this HTTPS binding','This address already exists. Check SNI and its certificate.')}
+            onClick={()=>show('binding','Edit Site Binding',{binding})}>Edit…</button>
           <button disabled={site.bindings.length===1} title={site.bindings.length===1?'At least one binding is required':'Remove binding'}
             onClick={()=>show('removeBinding','Remove Binding',{binding})}>Remove</button>
         </div></td>
@@ -424,7 +474,9 @@ function Overview({ctx}){
     return <>
       {pool?<Table labels={['Name','Status','PID','Pipeline mode','Applications']}>
         {w.pools.map(p=><tr key={p.name} data-current={pool===p} onClick={()=>go('pools',p.name)}>
-          <td><button aria-pressed={pool===p}>{p.name}</button></td><td><Status item={p}/></td><td>{p.pid||'—'}</td><td>{p.mode}</td>
+          <td><button aria-pressed={pool===p}
+            {...cue(ctx.pickPool===p,'Select '+p.name,'Control the dedicated pool for your lab site. Other pools should stay running.')}>{p.name}</button></td>
+          <td><Status item={p}/></td><td>{p.pid||'—'}</td><td>{p.mode}</td>
           <td>{w.sites.filter(s=>s.pool===p.name).length}</td>
         </tr>)}
       </Table>:<p>Add an application pool to isolate a website.</p>}
@@ -457,8 +509,12 @@ function Actions({ctx}){
     {pool&&<>
       <strong>{pool.name}</strong>
       <Action onClick={()=>show('pool','Basic Settings')}>Basic Settings…</Action>
-      <Action data-next={ctx.guideStep==='restart'} disabled={pool.running} onClick={()=>updatePool({running:true},'Pool started')}>Start</Action>
-      <Action data-next={ctx.guideStep==='stop'} disabled={!pool.running} onClick={()=>updatePool({running:false,pid:null},'Pool stopped')}>Stop</Action>
+      <Action data-next={ctx.guideStep==='restart'} disabled={pool.running}
+        {...cue(ctx.guideStep==='restart','Start the '+pool.name+' pool','Resume processing requests. The next visit will test recovery.')}
+        onClick={()=>updatePool({running:true},'Pool started')}>Start</Action>
+      <Action data-next={ctx.guideStep==='stop'} disabled={!pool.running}
+        {...cue(ctx.guideStep==='stop','Stop the '+pool.name+' pool','Simulate an outage in this dedicated pool. Leave the website running.')}
+        onClick={()=>updatePool({running:false,pid:null},'Pool stopped')}>Stop</Action>
       <Action disabled={!pool.running} onClick={()=>show('recycle','Recycle Application Pool')}>Recycle…</Action>
       <Action disabled={w.sites.some(s=>s.pool===pool.name)} title="Only unused pools can be removed"
         onClick={()=>show('removePool','Remove Application Pool')}>Remove…</Action>
@@ -468,16 +524,25 @@ function Actions({ctx}){
     const run = running => save({sites:replaceByName(w.sites,site.name,{running})},running?'Website started':'Website stopped')
     return <>
       <strong>Edit Site</strong>
-      <Action data-next={ctx.bindingStep&&ctx.page!=='Site Bindings'} onClick={()=>feature('Site Bindings')}>Bindings…</Action>
-      <Action data-next={['settings','rename'].includes(ctx.guideStep)} onClick={()=>show('site','Basic Settings')}>Basic Settings…</Action>
+      <Action data-next={ctx.bindingStep&&ctx.page!=='Site Bindings'}
+        {...cue(ctx.bindingStep&&ctx.page!=='Site Bindings','Open Bindings','See which protocols, hosts and ports route requests to '+site.name+'.')}
+        onClick={()=>feature('Site Bindings')}>Bindings…</Action>
+      <Action data-next={['settings','rename'].includes(ctx.guideStep)}
+        {...cue(['settings','rename'].includes(ctx.guideStep),'Open Basic Settings','Check the site name, physical folder and application pool for '+site.name+'.')}
+        onClick={()=>show('site','Basic Settings')}>Basic Settings…</Action>
       <Action disabled={missing} onClick={()=>launch('explorer',site.root)}>Explore</Action>
-      <Action icon={Settings2} data-next={['stop','restart'].includes(ctx.guideStep)} onClick={()=>go('pools',site.pool)}>Manage Pool</Action>
+      <Action icon={Settings2} data-next={['stop','restart'].includes(ctx.guideStep)}
+        {...cue(['stop','restart'].includes(ctx.guideStep),'Choose Manage Pool','Open the '+site.pool+' pool that runs the worker process for this site.')}
+        onClick={()=>go('pools',site.pool)}>Manage Pool</Action>
       <strong>Manage Website</strong>
-      <Action disabled={site.running} onClick={()=>run(true)}>Start</Action>
+      <Action disabled={site.running} {...cue(ctx.guideStep==='startSite','Start the website','The website must be running for IIS to accept requests to its bindings.')}
+        onClick={()=>run(true)}>Start</Action>
       <Action disabled={!site.running} onClick={()=>run(false)}>Stop</Action>
       <Action onClick={()=>show('removeSite','Remove Website')}>Remove…</Action>
       <strong>Browse Website</strong>
-      {site.bindings.map((b,i)=><Action key={i} icon={Globe2} data-next={address(b)===ctx.guideURL} onClick={()=>browse(b)}>{'Browse '+address(b)}</Action>)}
+      {site.bindings.map((b,i)=><Action key={i} icon={Globe2} data-next={b===ctx.browseTarget}
+        {...cue(b===ctx.browseTarget,'Test in Edge','Browse '+address(b)+' to see how IIS responds to this address.')}
+        onClick={()=>browse(b)}>{'Browse '+address(b)}</Action>)}
     </>
   }
   return <>
@@ -498,10 +563,13 @@ function Connections({ctx}){
     const folded=collapsed.includes(label)
     return <div key={label} className="im-node" style={{paddingLeft:depth*12+(branch?0:17)}}>
       {branch&&<button aria-expanded={!folded} aria-label={(folded?'Expand ':'Collapse ')+label}
+        {...cue(ctx.pickSite&&folded,'Expand '+label,'Reveal '+(target==='server'?'the Sites branch':ctx.pickSite?.name)+' in the Connections tree.')}
         onClick={()=>setCollapsed(folded?collapsed.filter(s=>s!==label):[...collapsed,label])}>
         {folded?<ChevronRight size={14}/>:<ChevronDown size={14}/>}
       </button>}
-      <button aria-current={active?'page':undefined} title={label} onClick={()=>go(target,item?.name)}>
+      <button aria-current={active?'page':undefined} title={label}
+        {...cue(item&&item===ctx.pickSite,'Select '+label,'Choose this website so your changes apply only to its configuration.')}
+        onClick={()=>go(target,item?.name)}>
         <FeatureIcon size={16} label={item?'Website':label}/><span>{label}</span>
         {item&&!item.running&&<Square size={10} fill="#bc3d36" color="#bc3d36"/>}
       </button>
@@ -515,6 +583,25 @@ function Connections({ctx}){
       {!collapsed.includes(sites)&&w.sites.map(s=>node(s.name,'site',2,s))}
     </>}
   </>
+}
+
+// After a detour in the lab, point to the prerequisite before asking for
+// another browser request. An outage is intentional only during the 503 drill.
+function iisAction(g){
+  if(!g)return
+  const {action,site,settings,pool}=g
+  if(['site','settings','rename','restoreHttp','tls'].includes(action))return action
+  if(!site||!['http','inspect','https','ssl','reject','logging','compress','evidence','stop','outage','restart','recovery'].includes(action))return
+  if(!site.running)return 'startSite'
+  if(action==='outage')return pool.running?'stop':action
+  if(!pool.running)return 'restart'
+  if(['http','inspect'].includes(action)&&settings.ssl)return 'ssl'
+  if(['reject','recovery'].includes(action)&&!settings.ssl)return 'ssl'
+  if(['evidence','recovery'].includes(action)){
+    if(!g.logging)return 'logging'
+    if(!settings.static)return 'compress'
+  }
+  return action
 }
 
 export function IIS({api,intent}){
@@ -555,13 +642,19 @@ export function IIS({api,intent}){
   }
   const browse=(binding,path='')=>launch('edge',address(binding)+path)
   const g=api.guide
-  const guideScope=g&&((site&&site===g.focusSite)||(pool&&pool===g.pool&&g.ownsPool))
-  const guideStep=guideScope&&!dialog?g.action:undefined
+  const action=!dialog&&iisAction(g)
+  const poolView=pool&&['stop','restart'].includes(action)
+  const pickPool=poolView&&pool!==g.pool&&g.pool
+  const pickSite=action&&!poolView&&g.focusSite!==site&&g.focusSite
+  const guideStep=!pickSite&&!pickPool&&action
   const bindingStep=guideStep==='tls'||guideStep==='restoreHttp'
   const bindingTarget=guideStep==='tls'?g.tlsBinding:undefined
   const guideFeature={ssl:'SSL Settings',logging:'Logging',compress:'Compression'}[guideStep]
-  const guideURL=['http','reject'].includes(guideStep)?g.http:['https','evidence','recovery'].includes(guideStep)?g.https:null
-  const ctx={guideStep,guideFeature,guideURL,bindingStep,bindingTarget,api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
+  const browseTarget=['http','inspect','reject'].includes(guideStep)?g.httpBinding:
+    ['https','evidence','outage','recovery'].includes(guideStep)?g.tlsBinding:null
+  const needsActions=browseTarget||(bindingStep&&page!=='Site Bindings')||['stop','restart','settings','rename','startSite'].includes(guideStep)
+  const needsCenter=pickPool||guideFeature||(bindingStep&&page==='Site Bindings')
+  const ctx={guideStep,guideFeature,browseTarget,pickSite,pickPool,bindingStep,bindingTarget,api,scope,site,pool,cfg,page,go,feature,save,show,updateSettings,updatePool,browse,missing}
   const back=()=>page?feature(''):go(site?'sites':'server')
   const toggle=key=>setPanel(key===panel?'':key)
 
@@ -575,11 +668,17 @@ export function IIS({api,intent}){
           {scope!=='server'&&<><ChevronRight size={12}/><button onClick={()=>feature('')}>{title}</button></>}
           {page&&<><ChevronRight size={12}/><span>{page}</span></>}
         </div>
-        <button className="im-btn im-blue" data-next={!dialog&&g?.action==='site'&&!g.site} onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
+        <button className="im-btn im-blue" data-next={!dialog&&g?.action==='site'&&!g.site}
+          {...cue(guideStep==='site'&&!g.site,'Choose Add Website','Connect your '+g?.name+' folder to a new site, application pool and HTTP address.')}
+          onClick={()=>show('addSite','Add Website')}><Plus size={15}/>Add Website…</button>
       </div>
       <div className="im-mini">
-        <button aria-pressed={panel==='tree'} onClick={()=>toggle('tree')}>Connections <ChevronDown size={14}/></button>
-        <button data-next={panel!=='actions'&&((bindingStep&&page!=='Site Bindings')||['stop','restart','settings','rename'].includes(guideStep))} aria-pressed={panel==='actions'} onClick={()=>toggle('actions')}>Actions <ChevronDown size={14}/></button>
+        <button aria-pressed={panel==='tree'} onClick={()=>toggle('tree')}
+          {...cue(pickSite&&panel!=='tree','Open Connections','Choose the site to manage under Sites.')}
+          {...cue(needsCenter&&panel==='tree','Close Connections','Show the current workspace again.')}>Connections <ChevronDown size={14}/></button>
+        <button data-next={panel!=='actions'&&!!needsActions} aria-pressed={panel==='actions'} onClick={()=>toggle('actions')}
+          {...cue(needsActions&&panel!=='actions','Open Actions','See commands for '+(site?.name||pool?.name)+'.')}
+          {...cue(needsCenter&&panel==='actions','Close Actions','Show the current workspace again.')}>Actions <ChevronDown size={14}/></button>
       </div>
       <div className="im-work">
         <div className="im-tree">
@@ -600,7 +699,9 @@ export function IIS({api,intent}){
               page==='Site Bindings'?<Bindings ctx={ctx}/>:<FeatureView ctx={ctx}/>}
           </div>
           {home&&<div className="im-views">
-            <button aria-pressed={page!=='Content View'} onClick={()=>feature('')}><LayoutGrid size={14}/>Features View</button>
+            <button aria-pressed={page!=='Content View'} onClick={()=>feature('')}
+              {...cue(guideFeature&&page&&page!==guideFeature,'Open Features View','Return to the site tools to find '+guideFeature+'.')}>
+              <LayoutGrid size={14}/>Features View</button>
             {site&&<button aria-pressed={page==='Content View'} onClick={()=>feature('Content View')}><FolderOpen size={14}/>Content View</button>}
           </div>}
         </div>

@@ -1,4 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
+import {cue} from './cue.js'
+import {hostingSteps} from './hosting.js'
 import {useGuideChecks,typingChecks} from './useGuideChecks.js'
 import {
   ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUp, ArrowUpZA, CaseSensitive,
@@ -43,7 +45,7 @@ function DiskButton({icon: Icon, label, compact, ...props}) {
   </button>
 }
 
-function DiskDialog({title, error, close, children}) {
+function DiskDialog({title, error, close, children, returnToGuide}) {
   const panel = useRef(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -67,26 +69,79 @@ function DiskDialog({title, error, close, children}) {
   }
   return <div className="vf-shade" onKeyDown={keydown}>
     <div className="vf-panel" role="dialog" aria-label={title} ref={panel}>
-      <div className="vf-title"><strong>{title}</strong><DiskButton icon={X} label="Close dialog" compact onClick={close}/></div>
+      <div className="vf-title"><strong>{title}</strong><DiskButton icon={X} label="Close dialog" compact onClick={close}
+        {...cue(returnToGuide, 'Return to the guide', 'Close this dialog to continue without changing your files.')}/></div>
       {error && <div role="alert" className="vf-error">{error}</div>}
       {children}
     </div>
   </div>
 }
 
-function EntryName({api, cwd, kind, initialName}) {
+// Use the live disk even for a later step. A missing page or a colliding
+// file name can be repaired here without resetting the hosting exercise.
+function pageAction(guide) {
+  if (!guide) return
+  const stage = hostingSteps.find(step => step.id === guide.id)?.stage
+  if (stage == null || stage < 2 || stage > 4) return
+  if (!guide.folder) return 'folder'
+  if (!guide.saved) return 'file'
+  if (guide.id === 'preview') return 'preview'
+}
+
+function explorerMove({guide, entries}, location, matches) {
+  const action = pageAction(guide)
+  if (!action) return {}
+  const at = path => location.toLowerCase() === path.toLowerCase()
+  const select = (entry, command) => matches.some(row => row.path === entry.path)
+    ? {entry, command} : {shortcut: parentPath(entry.path) === drive ? drive : sitesPath, filtered: true}
+  const sites = findEntry(entries, sitesPath)
+  if (!isFolder(sites)) {
+    if (!at(drive)) return {shortcut: drive}
+    return sites ? select(sites, 'Rename') : {command: 'New folder', name: 'Sites'}
+  }
+  if (action === 'folder' || !at(guide.root)) {
+    if (!at(sitesPath)) return {shortcut: sitesPath}
+    const project = findEntry(entries, guide.root)
+    if (!project) return {command: 'New folder', name: guide.name}
+    return select(project, isFolder(project) ? 'Open' : 'Rename')
+  }
+  if (!guide.page) return {command: 'New file', name: 'index.html'}
+  return select(guide.page, isFolder(guide.page) ? 'Rename' : action === 'preview' ? 'Preview in Edge' : 'Open')
+}
+
+function EntryForm({api, cwd, kind, initialName, move, close}) {
   const [value, setValue] = useState(initialName)
   const folder = kind === 'New folder'
+  const rename = kind === 'Rename'
   const guide = api.guide
   const check = guide?.id === 'folder' && folder && cwd.toLowerCase() === sitesPath.toLowerCase()
   useGuideChecks(api, 'explorer', check && typingChecks(value,guide.name,'Click Create to add the folder'))
-  return <input name="name" value={value} onChange={e => setValue(e.target.value)}
-    required maxLength={255} placeholder={folder ? 'MySite' : 'index.html'}/>
+  let ready = false
+  if (move && rename) {
+    try {
+      ready = !findEntry(api.entries, normalizePath(checkName(value), cwd))
+    } catch { /* Keep pointing to the field until the name is valid. */ }
+  } else if (move) ready = value.toLowerCase() === move.name.toLowerCase()
+  return <>
+    <p>{cwd}</p>
+    <label>{folder ? 'Folder name' : rename ? 'New name' : 'File name'}
+      <input name="name" value={value} onChange={e => setValue(e.target.value)}
+        {...cue(move && !ready, rename ? 'Choose another name' : 'Enter ' + move?.name,
+          rename ? 'Use an unused name to keep this item and free its old name.' :
+            folder ? 'This folder will hold the website files.' : 'Include the .html extension so IIS recognizes the page.')}
+        required maxLength={255} placeholder={folder ? 'MySite' : 'index.html'}/>
+    </label>
+    {kind === 'New file' && <label className="vf-check"><input name="starter" type="checkbox"/>Start with an HTML page</label>}
+    <DialogActions close={close} label={rename ? 'Rename' : 'Create'} target={cue(ready,
+      rename ? 'Confirm the rename' : 'Create ' + move?.name,
+      rename ? 'This keeps your original content under the new name.' :
+        folder ? 'Create the directory here on the virtual drive.' : 'Create the default page and open it in Notepad.')}/>
+  </>
 }
 
-function DialogActions({label, close, danger}) {
+function DialogActions({label, close, danger, target}) {
   return <div className="vf-buttons">
-    <button type="submit" className={danger ? 'vf-danger' : 'vf-blue'}>{label}</button>
+    <button type="submit" className={danger ? 'vf-danger' : 'vf-blue'} {...target}>{label}</button>
     <button type="button" onClick={close}>Cancel</button>
   </div>
 }
@@ -249,6 +304,13 @@ export function Explorer({api, intent}) {
     close()
     navigate(item.path)
   }
+  function selectEntry(event, item) {
+    setSelected(item.id)
+    // Keyboard activation normally opens a file. A guided preview or
+    // rename needs the same single selection that a pointer click makes.
+    const selectOnly = api.guideMe === true && move.entry?.path === item.path && move.command !== 'Open'
+    if (event.detail === 0 && !selectOnly) open(item)
+  }
   function keys(e) {
     if (prompt || e.target.tagName === 'INPUT') return
     const control = e.ctrlKey || e.metaKey
@@ -272,9 +334,19 @@ export function Explorer({api, intent}) {
   const creating = kind === 'New folder' || kind === 'New file'
   const {guide} = api
   const atRoot = guide && cwd.toLowerCase()===guide.root.toLowerCase()
-  const folderTarget=guide?.id==='folder'&&findEntry(entries,isFolder(findEntry(entries,sitesPath))?guide.root:sitesPath)
-  const renameTarget=folderTarget&&!isFolder(folderTarget)?folderTarget:
-    guide?.id==='file'&&isFolder(guide.page)?guide.page:null
+  const move = explorerMove(api, location, matches)
+  const selectedEntry = move.entry && active?.path === move.entry.path
+  const inFolderMenu = kind === 'Folder actions' && !move.entry && move.command
+  const inItemMenu = kind === 'Item details' && move.entry && item.path === move.entry.path
+  const inForm = prompt && move.command === kind && (creating || (move.entry && item?.path === move.entry.path))
+  const inGuide = move.command || move.shortcut
+  const act = command => move.command === command && (!move.entry || selectedEntry) && (!prompt || inFolderMenu || inItemMenu)
+  const newFolder = cue(act('New folder'), 'Make a folder for ' + move.name, 'Keep the website files together in a dedicated directory.')
+  const newFile = cue(act('New file'), 'Create the default page', 'Choose New file to add index.html to the website folder.')
+  const rename = cue(act('Rename'), 'Rename the conflicting item', 'Free this name without deleting any existing content.')
+  const openEntry = cue(act('Open'), isFolder(move.entry) ? 'Open ' + guide?.name : 'Edit index.html',
+    isFolder(move.entry) ? 'Open the selected folder to work inside the site root.' : 'Open this page in Notepad to give it some content.')
+  const previewPage = cue(act('Preview in Edge'), 'Preview the local file', 'Open the saved HTML directly from disk before testing it through IIS.')
   const selecting = guide?.id === 'preview' && active && !inBin && atRoot
   const previewReady = selecting && active.path.toLowerCase() === guide.file.toLowerCase()
   useGuideChecks(api, 'explorer', selecting && {
@@ -301,21 +373,25 @@ export function Explorer({api, intent}) {
         <DiskButton icon={RotateCcw} label="Restore" disabled={!active} onClick={() => recover(active)}/>
         <DiskButton icon={Trash2} label="Empty Recycle Bin" disabled={!trash.length} onClick={() => ask('Empty Recycle Bin', null)}/>
       </> : <>
-        <DiskButton data-next={guide?.id==='folder' && !renameTarget && cwd===sitesPath && !prompt} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
-        <DiskButton data-next={guide?.id==='file' && atRoot && !guide.page && !prompt} icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
+        <DiskButton {...(!prompt && newFolder)} data-next={!prompt && act('New folder')} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
+        <DiskButton {...(!prompt && newFile)} data-next={!prompt && act('New file')} icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
         <i/>
         <DiskButton compact icon={Scissors} label="Cut" disabled={!active} onClick={() => copyItem(false)}/>
         <DiskButton compact icon={Copy} label="Copy" disabled={!active} onClick={() => copyItem(true)}/>
         <DiskButton compact icon={ClipboardPaste} label="Paste" disabled={!clipboard} onClick={paste}/>
-        <DiskButton data-next={!!renameTarget&&active===renameTarget&&!prompt} compact icon={PencilLine} label="Rename" disabled={!active} onClick={() => ask('Rename')}/>
+        <DiskButton {...(!prompt && rename)} data-next={!prompt && act('Rename')} compact icon={PencilLine} label="Rename" disabled={!active} onClick={() => ask('Rename')}/>
         <DiskButton compact icon={Trash2} label="Delete" disabled={!active} onClick={() => ask('Delete')}/>
-        <DiskButton icon={FolderOpen} label="Open" disabled={!active} onClick={() => open(active)}/>
+        <DiskButton {...(!prompt && openEntry)} icon={FolderOpen} label="Open" disabled={!active} onClick={() => open(active)}/>
       </>}
     </div>
     <div className="vf-files">
       <div className="vf-shortcuts">
         {shortcuts.filter(([path]) => isFolder(findEntry(entries,path))).map(([path,label,Icon]) =>
-          <DiskButton key={path} icon={Icon} label={label} data-next={guide?.id==='folder' && path===sitesPath && location!==path} aria-current={location === path || undefined} onClick={() => navigate(path)}/>)}
+          <DiskButton key={path} icon={Icon} label={label} data-next={!prompt && move.shortcut === path}
+            {...cue(!prompt && move.shortcut === path, 'Open ' + label,
+              move.filtered ? 'Reopen this location to clear the search and find the project.' :
+                path === drive ? 'Start at the drive root to restore the Sites folder.' : 'Sites keeps your web projects in one place on the C: drive.')}
+            aria-current={location === path || undefined} onClick={() => navigate(path)}/>)}
         <RecycleBinShortcut count={trash.length} size={20} aria-current={inBin || undefined} onClick={() => navigate(bin)}/>
       </div>
       <div className="vf-list" key={location} onContextMenu={e => {
@@ -333,9 +409,12 @@ export function Explorer({api, intent}) {
         {matches.map(item => <div className="vf-row" key={item.id} data-active={selected === item.id}
           onContextMenu={e => {e.preventDefault();e.stopPropagation();setSelected(item.id);ask('Item details',item)}}>
           <button type="button" className="vf-entry" {...(!inBin && api.fileDrag(item))}
-            data-next={!inBin && !prompt && guide && (renameTarget?item===renameTarget&&active!==item:guide.id==='file' && item.path.toLowerCase()===(atRoot?guide.file:guide.root).toLowerCase() ||
-              guide.id==='preview' && item.path.toLowerCase()===guide.file.toLowerCase() && active!==item)} title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
-            onClick={e => {setSelected(item.id);if (e.detail === 0) open(item)}} onDoubleClick={() => open(item)}>
+            data-next={!prompt && item.path === move.entry?.path && active !== item}
+            {...cue(!prompt && item.path === move.entry?.path && active !== item, 'Select ' + basename(item.path),
+              move.command === 'Rename' ? 'Select this item so you can rename it and preserve its contents.' :
+                move.command === 'Open' ? 'Select this item and choose Open, or double-click it.' : 'Click once to reveal Preview in Edge in the status bar.')}
+            title={item.path} aria-label={basename(item.path)} aria-pressed={selected === item.id}
+            onClick={e => selectEntry(e, item)} onDoubleClick={() => open(item)}>
             <span><EntryIcon item={item}/><bdi>{basename(item.path)}</bdi></span>
             <span>{inBin ? parentPath(item.path) : fileType(item)}</span><span>{item.size}</span>
           </button>
@@ -353,14 +432,14 @@ export function Explorer({api, intent}) {
       <span>{active ? basename(active.path) : inBin ? 'Select an item to restore' : 'Double-click or select and Open'}</span>
       {clipboard && <span>{clipboard.copy ? 'Copied' : 'Cut'} · {basename(clipboard.path)}</span>}
       {!prompt && !inBin && active && !isFolder(active) &&
-        <DiskButton icon={Globe2} label="Preview in Edge" data-next={guide?.id==='preview' && active.path.toLowerCase()===guide.file.toLowerCase()} onClick={() => preview(active)}/>}
+        <DiskButton {...previewPage} icon={Globe2} label="Preview in Edge" data-next={guide?.id==='preview' && active.path.toLowerCase()===guide.file.toLowerCase()} onClick={() => preview(active)}/>}
     </div>
-    {prompt && <DiskDialog title={kind} error={error} close={close}>
+    {prompt && <DiskDialog title={kind} error={error} close={close} returnToGuide={inGuide && !inForm && !inFolderMenu && !inItemMenu}>
       {kind === 'Folder actions' ? <>
         <p>{cwd}</p>
         <div className="vf-detail">
-          <DiskButton icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
-          <DiskButton icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
+          <DiskButton {...newFolder} icon={FolderPlus} label="New folder" onClick={() => ask('New folder', null)}/>
+          <DiskButton {...newFile} icon={FilePlus2} label="New file" onClick={() => ask('New file', null)}/>
           {clipboard && <DiskButton icon={ClipboardPaste} label="Paste" onClick={paste}/>}
         </div>
       </> : kind === 'Item details' ? <>
@@ -371,24 +450,18 @@ export function Explorer({api, intent}) {
             <DiskButton icon={RotateCcw} label="Restore" onClick={() => recover(item)}/>
             <DiskButton icon={Trash2} label="Delete permanently" onClick={() => ask('Delete permanently', item)}/>
           </> : <>
-            <DiskButton icon={FolderOpen} label={isFolder(item) ? 'Open' : 'Edit in Notepad'} onClick={() => open(item)}/>
-            {!isFolder(item) && <DiskButton icon={Globe2} label="Preview in Edge" onClick={() => preview(item)}/>}
+            <DiskButton {...openEntry} icon={FolderOpen} label={isFolder(item) ? 'Open' : 'Edit in Notepad'} onClick={() => open(item)}/>
+            {!isFolder(item) && <DiskButton {...previewPage} icon={Globe2} label="Preview in Edge" onClick={() => preview(item)}/>}
             {url && <DiskButton icon={Globe2} label="Open via IIS" title={url} onClick={() => {close();launch('edge',url)}}/>}
-            <DiskButton icon={PencilLine} label="Rename" onClick={() => ask('Rename',item)}/>
+            <DiskButton {...rename} icon={PencilLine} label="Rename" onClick={() => ask('Rename',item)}/>
             <DiskButton icon={Scissors} label="Cut" onClick={() => copyItem(false,item)}/>
             <DiskButton icon={Copy} label="Copy" onClick={() => copyItem(true,item)}/>
             <DiskButton icon={Trash2} label="Delete" onClick={() => ask('Delete',item)}/>
           </>}
         </div>
       </> : <form onSubmit={submit}>
-        {creating || kind === 'Rename' ? <>
-          <p>{cwd}</p>
-          <label>{kind === 'New folder' ? 'Folder name' : kind === 'New file' ? 'File name' : 'New name'}
-            <EntryName key={kind} api={api} cwd={cwd} kind={kind} initialName={initialName}/>
-          </label>
-          {kind === 'New file' && <label className="vf-check"><input name="starter" type="checkbox"/>Start with an HTML page</label>}
-          <DialogActions close={close} label={creating ? 'Create' : 'Rename'}/>
-        </> : <>
+        {creating || kind === 'Rename' ?
+          <EntryForm key={kind} api={api} cwd={cwd} kind={kind} initialName={initialName} move={inForm && move} close={close}/> : <>
           <p>{kind === 'Delete' ? 'Move this item and its contents to the Recycle Bin?' :
             kind === 'Empty Recycle Bin' ? 'Permanently delete everything in the Recycle Bin?' : 'Permanently delete this item and its contents?'}</p>
           {item && <p><strong>{item.path}</strong></p>}
@@ -411,7 +484,12 @@ export function Editor({api, intent}) {
   const area = useRef(null)
   const dirty = text !== (file?.text || '')
   const filename = file?.path || 'Untitled'
-  const checkingPage=api.guide?.id==='file' && filename.toLowerCase()===api.guide.file.toLowerCase()
+  const projectFile = api.guide && filename.toLowerCase() === api.guide.file.toLowerCase()
+  const action = projectFile && pageAction(api.guide)
+  const writing = action === 'file'
+  const previewing = action === 'preview'
+  const replaceBlank = writing && prompt?.kind === 'Replace text' && !text.trim()
+  const checkingPage = projectFile && api.guide.id === 'file'
   const hasContent = checkingPage && dirty && !!text.trim()
   useGuideChecks(api, 'editor', checkingPage && dirty && {
     fields:[hasContent], tip:'Page ready · Save in Notepad', issue:hasContent ? '' : 'Add content to your page'
@@ -509,16 +587,21 @@ export function Editor({api, intent}) {
     <div className="vf-tools">
       <DiskButton icon={FilePlus2} label="New" onClick={() => open('new')}/>
       <DiskButton icon={FolderOpen} label="Open" disabled={!files.length} onClick={() => show('Open file')}/>
-      <DiskButton data-next={api.guide?.id==='file' && dirty && filename.toLowerCase()===api.guide.file.toLowerCase()} icon={Save} label="Save" onClick={() => save()}/>
+      <DiskButton data-next={checkingPage && dirty} icon={Save} label="Save" onClick={() => save()}
+        {...cue(!prompt && (writing || previewing) && text.trim() && dirty && !conflict,
+          'Save index.html', 'Write your changes to the virtual drive so Edge can read them.')}/>
       <DiskButton icon={SaveAll} label="Save as" onClick={saveAs}/>
       <i/>
-      <DiskButton icon={FileCode2} label="HTML starter" onClick={() => text ? show('Replace text') : insertStarter()}/>
+      <DiskButton icon={FileCode2} label="HTML starter" onClick={() => text ? show('Replace text') : insertStarter()}
+        {...cue(!prompt && writing && !text.trim() && !conflict,
+          'Add some HTML', 'Insert a starter page here, or type <h1>' + api.guide?.name + '</h1> in the editor.')}/>
       <DiskButton compact icon={WrapText} label="Word wrap" aria-pressed={wrap} onClick={() => setWrap(!wrap)}/>
     </div>
     <div className="vf-file">
       <FileText size={16}/>
       <span title={filename}>{dirty ? '● ' : ''}{filename}</span>
-      {file && <button onClick={() => launch('explorer',parentPath(file.path))}>Show folder</button>}
+      {file && <button onClick={() => launch('explorer',parentPath(file.path))}
+        {...cue(!prompt && previewing && !dirty, 'Show the saved page', 'Open its folder in File Explorer to preview index.html in Edge.')}>Show folder</button>}
       {url && <button title={dirty ? 'Save to preview your changes' : url} disabled={dirty} onClick={() => launch('edge',url)}>Open in Edge</button>}
     </div>
     {conflict && <div className="vf-error" role="status">The file changed or moved. Save as a copy to keep this version.</div>}
@@ -532,7 +615,8 @@ export function Editor({api, intent}) {
         {[12,14,16,18,20,24].map(px => <option key={px} value={px}>{px}</option>)}
       </select></label>
     </div>
-    {prompt && <DiskDialog title={prompt.kind} error={error} close={close}>
+    {prompt && <DiskDialog title={prompt.kind} error={error} close={close}
+      returnToGuide={(writing || previewing) && !replaceBlank}>
       <form onSubmit={submit}>
         {prompt.kind === 'Open file' && <>
           <label>File<select name="path" required defaultValue={file?.path}>
@@ -558,7 +642,8 @@ export function Editor({api, intent}) {
         </>}
         {prompt.kind === 'Replace text' && <>
           <p>Replace the text with an HTML starter page? Your saved file stays unchanged until you save.</p>
-          <DialogActions label="Replace" close={close}/>
+          <DialogActions label="Replace" close={close} target={cue(replaceBlank,
+            'Insert the starter page', 'Replace the blank text with a working HTML example. Save when you are ready.')}/>
         </>}
       </form>
     </DiskDialog>}
